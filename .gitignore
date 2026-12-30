@@ -1,0 +1,15 @@
+# Secrets and unrelated caches: never commit
+mindmap-tab-firebase-adminsdk-*.json
+.channels_cache_v2.json
+.users_cache.json
+.env
+.env.*
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Tool scratch
+.superpowers/
+.playwright-mcp/
+.claude/settings.local.json
