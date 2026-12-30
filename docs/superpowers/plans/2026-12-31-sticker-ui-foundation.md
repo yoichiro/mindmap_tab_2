@@ -18,7 +18,7 @@
 - 図の SVG は `className` に頼らず、色・線・フォントを属性で持つ。
 - メニューの名前は英語（`History`, `Session`）。それ以外の文言は日本語で、仕様書の表の文字列を一字一句そのまま使う。
 - コード中のコメントは英語。
-- **git 管理されていないので、コミットはしない。** 各タスクの最後は「チェックポイント」（`npm test`、`npm run type-check`、`npm run lint` がエラー無し）。
+- 各タスクの最後は「チェックポイント」（`npm test`、`npm run type-check`、`npm run lint` がエラー無し）。通ったら、トピックブランチ `feature/sticker-ui-foundation` にそのタスクの変更を 1 行の英語メッセージでコミットする。`main` にはコミットせず、push もしない。
 - 次のファイルは読まない・触らない: `mindmap-tab-firebase-adminsdk-*.json`, `.channels_cache_v2.json`, `.users_cache.json`。
 - `../mindmap_tab` は参照のみ。書き換えない。
 - 押しても何も起きないボタンやメニュー項目を画面に出さない。

@@ -38,7 +38,7 @@ Real user data already exists, so changes to storage need a migration path.
 - `mindmap-tab-firebase-adminsdk-fbsvc-*.json` — Firebase service account private key.
 - `.channels_cache_v2.json`, `.users_cache.json` — unrelated Slack cache data.
 
-This directory is not a git repository yet. Before `git init`, create a `.gitignore` covering the files above plus `node_modules/` and `dist/`.
+`.gitignore` covers the files above. Check `git status` before committing so none of them is ever staged.
 
 ## Conventions
 
