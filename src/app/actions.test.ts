@@ -63,7 +63,7 @@ describe('submitLogin', () => {
     const { dispatched } = await run('a@b.c', 'secret', signIn);
     expect(dispatched).toEqual([
       { type: 'loginSubmitted' },
-      { type: 'loginFailed', message: '何度も失敗したため、少し時間をおいてから試してください' },
+      { type: 'loginFailed', message: 'Too many attempts. Please wait a moment and try again.' },
     ]);
   });
 });

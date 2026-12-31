@@ -5,12 +5,12 @@ export function loginErrorMessage(error: unknown): string {
     case 'auth/wrong-password':
     case 'auth/user-not-found':
     case 'auth/invalid-email':
-      return 'メールアドレスかパスワードが違うみたいです';
+      return "Hmm, that email or password doesn't look right.";
     case 'auth/too-many-requests':
-      return '何度も失敗したため、少し時間をおいてから試してください';
+      return 'Too many attempts. Please wait a moment and try again.';
     case 'auth/network-request-failed':
-      return '通信できませんでした。接続を確かめて、もう一度試してください';
+      return 'Could not connect. Please check your network and try again.';
     default:
-      return 'ログインできませんでした。もう一度試してください';
+      return 'Could not sign in. Please try again.';
   }
 }

@@ -5,7 +5,7 @@ import type { MeasureText } from './layout';
 import { MindmapView } from './MindmapView';
 
 const measure: MeasureText = (t, size) => t.length * size;
-const HINT = '左に文字を書くと、ここにマインドマップがあらわれます';
+const HINT = 'Type on the left and your mindmap will appear right here';
 
 function html(source: string, extra: Partial<Settings> = {}) {
   return renderToStaticMarkup(
@@ -31,7 +31,7 @@ describe('MindmapView', () => {
     const out = html('Camp\n\tTent');
     expect(out).toContain('<title>Camp</title>');
     expect(out).toContain('Tent');
-    expect(out).not.toContain('左に文字を書くと');
+    expect(out).not.toContain('Type on the left');
   });
 
   it('applies the strike-through filter and font size from settings', () => {

@@ -32,7 +32,7 @@ describe('start up and session', () => {
       loadToken: 0,
       openId: null,
       content: '',
-      status: { text: '準備しています', busy: true },
+      status: { text: 'Getting things ready', busy: true },
       login: closedLogin,
     });
   });
@@ -97,7 +97,7 @@ describe('start up and session', () => {
       ...initialState,
       auth: { kind: 'signedOut' },
       loadToken: 2,
-      status: { text: 'ログアウトしました', busy: false },
+      status: { text: 'Signed out', busy: false },
     });
   });
 });
@@ -113,7 +113,7 @@ describe('loading the list', () => {
     const s = reduce(loading, loaded);
     expect(s.list).toEqual({ kind: 'loaded', items: [items[1], items[0]] });
     expect(s).toMatchObject({
-      status: { text: '2 件のマインドマップを読み込みました', busy: false },
+      status: { text: 'Loaded 2 mindmaps', busy: false },
       openId: null,
       content: '',
     });
@@ -121,12 +121,12 @@ describe('loading the list', () => {
 
   it('counts a single mindmap', () => {
     const s = run(signedIn, started, { type: 'listLoaded', token: 1, items: [items[0]] });
-    expect(s.status.text).toBe('1 件のマインドマップを読み込みました');
+    expect(s.status.text).toBe('Loaded 1 mindmap');
   });
 
   it('reports an empty list', () => {
     const s = run(signedIn, started, { type: 'listLoaded', token: 1, items: [] });
-    expect(s.status).toEqual({ text: 'まだマインドマップがありません', busy: false });
+    expect(s.status).toEqual({ text: 'No mindmaps yet', busy: false });
   });
 
   it('reports a failure', () => {
@@ -186,7 +186,7 @@ describe('opening and editing', () => {
     expect(s).toMatchObject({
       openId: 'a',
       content: 'Old\n\tx',
-      status: { text: '「Old」を開きました', busy: false },
+      status: { text: 'Opened "Old"', busy: false },
     });
   });
 
@@ -197,7 +197,7 @@ describe('opening and editing', () => {
       { type: 'listLoaded', token: 1, items: [mk('e', '', 1)] },
       { type: 'mindmapOpened', id: 'e' }
     );
-    expect(s.status.text).toBe('「Untitled」を開きました');
+    expect(s.status.text).toBe('Opened "Untitled"');
   });
 
   it('ignores an unknown id', () => {
@@ -238,7 +238,7 @@ describe('opening and editing', () => {
 
   it('announces the open mindmap again after a reload', () => {
     const s = run(signedIn, started, loaded, openA, started, { ...loaded, token: 2 }, openA);
-    expect(s.status.text).toBe('「Old」を開きました');
+    expect(s.status.text).toBe('Opened "Old"');
   });
 
   it('stores edited text without touching anything else', () => {

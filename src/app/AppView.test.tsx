@@ -53,33 +53,33 @@ it('always shows the frame: title, both menus and the status line', () => {
   expect(out).toContain('Mindmap Tab');
   expect(out).toContain('History');
   expect(out).toContain('Session');
-  expect(out).toContain('準備しています');
-  expect(out).toContain('確認しています…');
+  expect(out).toContain('Getting things ready');
+  expect(out).toContain('Checking…');
   for (const later of ['Edit', 'Layout', 'Settings']) expect(out).not.toContain(`>${later}<`); // menus that come later are not rendered
 });
 
 it('signed out: offers login and an empty history', () => {
   const out = view(state(signedOut));
-  expect(out).toContain('ログインしていません');
-  expect(out).toContain('ログイン…');
-  expect(out).not.toContain('ログアウト');
-  expect(out).toContain('まだマインドマップがありません');
-  expect(out).toContain('ここに書いてみましょう');
+  expect(out).toContain('Not signed in');
+  expect(out).toContain('Sign in…');
+  expect(out).not.toContain('Sign out');
+  expect(out).toContain('No mindmaps yet');
+  expect(out).toContain('Start typing here…');
 });
 
 it('signed in: shows the address and logout', () => {
   const out = view(state(signedIn));
   expect(out).toContain('a@b.c');
-  expect(out).toContain('ログアウト');
-  expect(out).not.toContain('ログイン…');
+  expect(out).toContain('Sign out');
+  expect(out).not.toContain('Sign in…');
 });
 
 it('history while loading and after a failure', () => {
-  expect(view(state(signedIn, started))).toContain('読み込んでいます…');
+  expect(view(state(signedIn, started))).toContain('Loading…');
   const failed = view(state(signedIn, started, { type: 'listFailed', token: 1 }));
-  expect(failed).toContain('読み込めませんでした');
-  expect(failed).toContain('うまく読み込めませんでした。通信の状態を確かめてください。');
-  expect(failed).toContain('もう一度試す');
+  expect(failed).toContain('Could not load');
+  expect(failed).toContain('Something went wrong while loading. Please check your connection.');
+  expect(failed).toContain('Try again');
 });
 
 it('lists mindmaps by name with their created time and marks the open one', () => {
@@ -87,7 +87,7 @@ it('lists mindmaps by name with their created time and marks the open one', () =
   expect(out).toContain('Old');
   expect(out).toContain(formatDateTime(items[0].created));
   expect(out).toMatch(/aria-checked="true"[^>]*>[\s\S]*?Old/);
-  expect(out).not.toContain('うまく読み込めませんでした');
+  expect(out).not.toContain('Something went wrong while loading');
   expect(out).toContain('<title>Old</title>');
 });
 
@@ -95,33 +95,33 @@ it('login dialog shows the error and the busy label', () => {
   const failed = view(
     state(signedOut, open, {
       type: 'loginFailed',
-      message: 'メールアドレスかパスワードが違うみたいです',
+      message: "Hmm, that email or password doesn't look right.",
     })
   );
-  expect(failed).toContain('保存してあるマインドマップを開きます');
-  expect(failed).toContain('メールアドレスかパスワードが違うみたいです');
+  expect(failed).toContain('Open your saved mindmaps anytime.');
+  expect(failed).toContain('Hmm, that email or password doesn&#x27;t look right.');
   // React writes the attribute as autoComplete; HTML attribute names ignore case.
   expect(failed.toLowerCase()).toContain('autocomplete="username"');
   expect(failed.toLowerCase()).toContain('autocomplete="current-password"');
-  expect(view(state(signedOut, open, submitted))).toContain('ログイン中…');
+  expect(view(state(signedOut, open, submitted))).toContain('Signing in…');
 });
 
 describe('history menu', () => {
   const rows = (appState: AppState) => history(view(appState));
 
   it.each([
-    ['before sign-in is known', state(), 'まだマインドマップがありません'],
-    ['signed out', state(signedOut), 'まだマインドマップがありません'],
-    ['while loading', state(signedIn, started), '読み込んでいます…'],
+    ['before sign-in is known', state(), 'No mindmaps yet'],
+    ['signed out', state(signedOut), 'No mindmaps yet'],
+    ['while loading', state(signedIn, started), 'Loading…'],
     [
       'after a failure',
       state(signedIn, started, { type: 'listFailed', token: 1 }),
-      '読み込めませんでした',
+      'Could not load',
     ],
     [
       'with no mindmaps',
       state(signedIn, started, { ...loaded, items: [] }),
-      'まだマインドマップがありません',
+      'No mindmaps yet',
     ],
   ])('shows one unselectable line %s', (_, appState, text) => {
     const out = rows(appState);
@@ -166,23 +166,23 @@ describe('history menu', () => {
 describe('session menu', () => {
   it('offers nothing while the session is being checked', () => {
     const out = session(view(initialState));
-    expect(out).toContain('>確認しています…</div>');
+    expect(out).toContain('>Checking…</div>');
     expect(out).not.toContain('<button');
   });
 
   it('offers only login when signed out', () => {
     const out = session(view(state(signedOut)));
-    expect(out).toContain('>ログインしていません</div>');
+    expect(out).toContain('>Not signed in</div>');
     expect(buttons(out)).toHaveLength(1);
-    expect(buttons(out)[0]).toContain('ログイン…');
-    expect(out).not.toContain('確認しています');
+    expect(buttons(out)[0]).toContain('Sign in…');
+    expect(out).not.toContain('Checking…');
   });
 
   it('offers only logout under the address when signed in', () => {
     const out = session(view(state(signedIn)));
     expect(out).toContain('>a@b.c</div>');
     expect(buttons(out)).toHaveLength(1);
-    expect(buttons(out)[0]).toContain('ログアウト');
+    expect(buttons(out)[0]).toContain('Sign out');
   });
 });
 
@@ -202,21 +202,21 @@ describe('failure banner', () => {
   ])('is absent when %s', (_, appState) => {
     const out = view(appState);
     expect(out).not.toContain('role="alert"');
-    expect(out).not.toContain('もう一度試す');
+    expect(out).not.toContain('Try again');
   });
 
   it('keeps the editor and the map usable', () => {
     const out = view(state(signedIn, started, failed));
     expect(out).toContain('role="alert"');
     expect(out).toContain('<textarea');
-    expect(out).toContain('左に文字を書くと');
+    expect(out).toContain('Type on the left');
   });
 });
 
 describe('body', () => {
   it('names the editor and shows the text and its map', () => {
     const out = view(state({ type: 'contentChanged', content: 'Trip\n\thotel' }));
-    expect(out).toContain('aria-label="マインドマップのテキスト"');
+    expect(out).toContain('aria-label="Mindmap text"');
     expect(out).toMatch(/<textarea[^>]*>Trip\n\thotel<\/textarea>/);
     expect(out).toContain('<title>Trip</title>');
   });
@@ -234,7 +234,7 @@ describe('status line', () => {
     const out = footer(view(state(signedOut)));
     expect(out).toContain('data-face="status"');
     expect(out).not.toContain('data-size');
-    expect(out).toContain('ログインすると、保存してあるマインドマップを開けます');
+    expect(out).toContain('Sign in to open your saved mindmaps');
   });
 });
 
@@ -251,12 +251,12 @@ describe('login dialog', () => {
     const out = dialog(view(state(signedOut, open)));
     const [close, submit] = buttons(out);
     expect(out).toContain('data-face="happy"');
-    expect(out).toContain('>ログイン</h2>');
-    expect(close).toContain('aria-label="閉じる"');
+    expect(out).toContain('>Sign in</h2>');
+    expect(close).toContain('aria-label="Close"');
     expect(close).toContain('type="button"');
     expect(submit).toContain('type="submit"');
     expect(submit).toMatch(/class="[^"]*primary[^"]*block/);
-    expect(submit).toContain('>ログイン</button>');
+    expect(submit).toContain('>Sign in</button>');
     expect(out).toContain('type="email"');
     expect(out).toContain('type="password"');
     expect(out).not.toContain('disabled');

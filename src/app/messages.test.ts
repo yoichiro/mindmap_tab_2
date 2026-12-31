@@ -4,37 +4,38 @@ import { MSG } from './messages';
 describe('wording', () => {
   it('keeps every user facing string word for word', () => {
     const { loaded: loadedText, opened, ...fixed } = MSG;
-    expect(loadedText(3)).toBe('3 件のマインドマップを読み込みました');
-    expect(opened('旅行')).toBe('「旅行」を開きました');
+    expect(loadedText(1)).toBe('Loaded 1 mindmap');
+    expect(loadedText(3)).toBe('Loaded 3 mindmaps');
+    expect(opened('Trip')).toBe('Opened "Trip"');
     expect(fixed).toEqual({
-      preparing: '準備しています',
-      signedOut: 'ログインすると、保存してあるマインドマップを開けます',
-      loading: 'マインドマップを読み込んでいます',
-      none: 'まだマインドマップがありません',
-      loadFailed: 'マインドマップを読み込めませんでした',
-      loggedOut: 'ログアウトしました',
-      historyLoading: '読み込んでいます…',
-      historyFailed: '読み込めませんでした',
-      bannerFailed: 'うまく読み込めませんでした。通信の状態を確かめてください。',
-      retry: 'もう一度試す',
-      sessionChecking: '確認しています…',
-      sessionSignedOut: 'ログインしていません',
-      login: 'ログイン…',
-      logout: 'ログアウト',
-      loginTitle: 'ログイン',
-      loginLead: '保存してあるマインドマップを開きます',
-      email: 'メールアドレス',
-      password: 'パスワード',
-      loginSubmit: 'ログイン',
-      loginBusy: 'ログイン中…',
-      missingCredentials: 'メールアドレスとパスワードを入力してください',
-      editorPlaceholder: 'ここに書いてみましょう',
-      mapHint: '左に文字を書くと、ここにマインドマップがあらわれます',
-      editorLabel: 'マインドマップのテキスト',
+      preparing: 'Getting things ready',
+      signedOut: 'Sign in to open your saved mindmaps',
+      loading: 'Loading your mindmaps',
+      none: 'No mindmaps yet',
+      loadFailed: 'Could not load your mindmaps',
+      loggedOut: 'Signed out',
+      historyLoading: 'Loading…',
+      historyFailed: 'Could not load',
+      bannerFailed: 'Something went wrong while loading. Please check your connection.',
+      retry: 'Try again',
+      sessionChecking: 'Checking…',
+      sessionSignedOut: 'Not signed in',
+      login: 'Sign in…',
+      logout: 'Sign out',
+      loginTitle: 'Sign in',
+      loginLead: 'Open your saved mindmaps anytime.',
+      email: 'Email',
+      password: 'Password',
+      loginSubmit: 'Sign in',
+      loginBusy: 'Signing in…',
+      missingCredentials: 'Please enter both your email and password.',
+      editorPlaceholder: 'Start typing here…',
+      mapHint: 'Type on the left and your mindmap will appear right here',
+      editorLabel: 'Mindmap text',
       appName: 'Mindmap Tab',
       historyMenu: 'History',
       sessionMenu: 'Session',
-      close: '閉じる',
+      close: 'Close',
     });
   });
 });
