@@ -84,7 +84,6 @@
   opacity: 0.55;
 }
 
-.item:hover,
 .item:focus {
   background: var(--mm-hover);
 }

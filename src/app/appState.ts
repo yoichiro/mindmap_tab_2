@@ -121,6 +121,8 @@ export function reduce(state: AppState, action: AppAction): AppState {
     case 'listLoaded': {
       if (!isAwaited(state, action.token)) return state;
       const count = action.items.length;
+      // openId is kept even if the reloaded list no longer has that id; what to do then is
+      // decided when saving and deleting are added.
       return {
         ...state,
         list: { kind: 'loaded', items: sortByCreatedDesc(action.items) },

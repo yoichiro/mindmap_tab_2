@@ -1,4 +1,5 @@
-// User facing wording, copied from the design document.
+// Every user facing string. The wording follows the design document; editorLabel comes from
+// the implementation plan.
 export const MSG = {
   preparing: '準備しています',
   signedOut: 'ログインすると、保存してあるマインドマップを開けます',

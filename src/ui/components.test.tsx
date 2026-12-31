@@ -58,7 +58,7 @@ describe('TextField', () => {
 
 describe('Card', () => {
   it('keeps the extra class name', () => {
-    expect(html(<Card className="extra">x</Card>)).toMatch(/class="[^"]*extra/);
+    expect(html(<Card className="extra">x</Card>)).toMatch(/class="[^"]*card[^"]* extra"/);
   });
 });
 
@@ -133,6 +133,16 @@ describe('Menu', () => {
     expect(out).toMatch(/role="menuitemradio"[^>]*aria-checked="true"[^>]*>on</);
     expect(out).toMatch(/role="menuitemradio"[^>]*aria-checked="false"[^>]*>off</);
     expect(out).not.toMatch(/aria-checked="[^"]*"[^>]*>plain</);
+  });
+
+  it('aligns an end menu to the end of its trigger', () => {
+    const end = html(
+      <Menu label="Session" align="end">
+        x
+      </Menu>
+    );
+    expect(end).toContain('data-align="end"');
+    expect(out).toContain('data-align="start"');
   });
 
   it('keeps items out of the tab order, and headings unfocusable', () => {

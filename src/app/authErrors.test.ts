@@ -13,15 +13,11 @@ describe('loginErrorMessage', () => {
     expect(loginErrorMessage({ code })).toBe('メールアドレスかパスワードが違うみたいです')
   );
 
-  it('maps the remaining codes', () => {
-    expect(loginErrorMessage({ code: 'auth/too-many-requests' })).toBe(
-      '何度も失敗したため、少し時間をおいてから試してください'
-    );
-    expect(loginErrorMessage({ code: 'auth/network-request-failed' })).toBe(
-      '通信できませんでした。接続を確かめて、もう一度試してください'
-    );
-    expect(loginErrorMessage({ code: 'auth/other' })).toBe(fallback);
-  });
+  it.each([
+    ['auth/too-many-requests', '何度も失敗したため、少し時間をおいてから試してください'],
+    ['auth/network-request-failed', '通信できませんでした。接続を確かめて、もう一度試してください'],
+    ['auth/other', fallback],
+  ])('maps %s', (code, message) => expect(loginErrorMessage({ code })).toBe(message));
 
   it.each([new Error('boom'), null, undefined, 'auth/wrong-password', {}])(
     'falls back when there is no error code: %s',
