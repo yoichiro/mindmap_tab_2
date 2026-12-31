@@ -713,7 +713,7 @@ export interface EditorProps { value: string; onChange: (value: string) => void;
 export const Editor: ForwardRefExoticComponent<EditorProps & RefAttributes<EditorHandle>>;
 ```
 
-- [ ] **Step 1: 実装**
+- [x] **Step 1: 実装**
 
 決めごと:
 - 構造は「行番号の列」+「入力欄の列」。入力欄の列の中で、飾りの層（今いる行の帯、インデントの目印）を `<textarea>` の背面に重ね、`<textarea>` の背景は透明。`<textarea>` は `wrap="off"`、`spellCheck={false}`、`tab-size: 4`、文字 13px、行の高さ 25px 固定、リサイズ不可。
@@ -726,9 +726,9 @@ export const Editor: ForwardRefExoticComponent<EditorProps & RefAttributes<Edito
 - `replaceSelection(text)`: 同じ `execCommand` の経路で選択範囲を置き換える。
 - `onSelectionChange` は選択の有無が変わったときだけ呼ぶ。
 
-- [ ] **Step 2: 確認ページに追加** — サンプル本文つきのエディタと、その下に「`jumpTo(20)`」「選択を `**…**` で囲む（`getSelectedText` + `replaceSelection`）」の検証用ボタン、選択の有無の表示。
+- [x] **Step 2: 確認ページに追加** — サンプル本文つきのエディタと、その下に「`jumpTo(20)`」「選択を `**…**` で囲む（`getSelectedText` + `replaceSelection`）」の検証用ボタン、選択の有無の表示。
 
-- [ ] **Step 3: 目と手で確認**（`npm run ui`、Playwright）
+- [x] **Step 3: 目と手で確認**（`npm run ui`、Playwright）
 
 - 見た目がモックアップ `shell-b-v2.html` の 1 番と合う（行番号、帯、目印）。
 - Tab でタブが入る / 複数行選択で全行が 1 段深くなる / Shift+Tab で戻る / Enter でインデントが続く。それぞれ Ctrl+Z で 1 回ずつ戻る。
@@ -738,7 +738,7 @@ export const Editor: ForwardRefExoticComponent<EditorProps & RefAttributes<Edito
 - 検証用ボタン 2 つが動く。
 - 日本語入力の変換中の Tab / Enter は自動では試せないので、Task 11 の実機確認の項目に回す。
 
-- [ ] **Step 4: チェックポイント**
+- [x] **Step 4: チェックポイント**
 
 ---
 
