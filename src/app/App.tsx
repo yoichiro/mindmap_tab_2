@@ -92,8 +92,12 @@ function MainContent() {
         autoSaverRef.current?.schedule(state.openId, content);
       }}
       onOpenMindmap={id => {
-        void autoSaverRef.current?.flush();
-        dispatch({ type: 'mindmapOpened', id });
+        const saver = autoSaverRef.current;
+        void (async () => {
+          await saver?.flush();
+          if (autoSaverRef.current !== saver) return;
+          dispatch({ type: 'mindmapOpened', id });
+        })();
       }}
       onRetry={() => dispatch({ type: 'listLoadStarted' })}
       onLoginRequest={() => dispatch({ type: 'loginOpened' })}
@@ -104,21 +108,24 @@ function MainContent() {
       }
       onLogout={signOut}
       onNewMindmap={() => {
+        const saver = autoSaverRef.current;
         void (async () => {
-          await autoSaverRef.current?.flush();
+          await saver?.flush();
+          if (autoSaverRef.current !== saver) return;
           dispatch({ type: 'mindmapNewCreated' });
         })();
       }}
       onDeleteRequest={() => dispatch({ type: 'deleteOpened' })}
       onDeleteClose={() => dispatch({ type: 'deleteClosed' })}
       onDeleteConfirm={() => {
-        if (!store || !state.openId) return;
+        if (!store || !state.openId || state.deleteDialog.busy) return;
         const id = state.openId;
         const name = mindmapName(state.content);
-        void (async () => {
-          await autoSaverRef.current?.flush();
-          await submitDelete(store, id, name, dispatch);
-        })();
+        const saver = autoSaverRef.current;
+        void submitDelete(store, id, name, dispatch, {
+          beforeRemove: () => saver?.flush() ?? Promise.resolve(),
+          isCurrent: () => autoSaverRef.current === saver,
+        });
       }}
     />
   );

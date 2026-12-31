@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-**Mindmap Tab** — a Chrome extension (Manifest V3) that turns indented text into a mindmap diagram. React 18 + TypeScript + Vite; SVG diagram, own UI parts, Firebase for sign-in and reading saved mindmaps.
+**Mindmap Tab** — a Chrome extension (Manifest V3) that turns indented text into a mindmap diagram. React 18 + TypeScript + Vite; SVG diagram, own UI parts, Firebase for sign-in and Firestore CRUD/auto-save, plus `chrome.storage.local` CRUD/auto-save when signed out.
 
 The original Manifest V2 extension lives in `../mindmap_tab`. It is a read-only reference, not a specification to reproduce.
 
-- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`
-- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`
+- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`, `docs/superpowers/specs/2026-12-31-crud-local-storage-and-node-jump-design.md`
+- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`, `docs/superpowers/plans/2026-12-31-crud-local-storage-and-node-jump.md`
 - How to add a feature: see section 10.3 of the spec.
 
 ## Commands
@@ -29,7 +29,7 @@ npm run format       # prettier --write on src
 - `ui/` — UI parts and `tokens.ts`
 - `mindmap/` — parsing, layout and SVG drawing
 - `editor/` — the textarea editor and its text operations
-- `data/` — the mindmap type and the store interface (Firestore implementation)
+- `data/` — the mindmap type and store implementations (Firestore and `chrome.storage.local`)
 - `settings/` — reads user settings from `localStorage`
 - `app/` — the screen (`AppView`), its state and the wiring (`App`)
 - `contexts/`, `firebase/` — authentication and Firebase setup
@@ -43,6 +43,7 @@ Real user data already exists, so changes to storage need a migration path.
 
 - Firestore database ID is **`mindmap-tab`** (a named database, not `(default)`).
 - Documents: `users/{uid}/mindmaps/{autoId}` with `content` (string), `created`, `updated`.
+- Signed-out local storage: `chrome.storage.local` uses the v2 `contentMap` key (`Record<string, { content: string; created: number; updated: number }>`), preserving compatibility with existing v2 local data.
 - The mindmap title is the first line of `content`.
 
 ## Manifest V3 constraints

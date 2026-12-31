@@ -78,6 +78,18 @@ describe('start up and session', () => {
     });
   });
 
+  it('clears local openId, list, and content when signing in with a saved local mindmap open', () => {
+    const before = run(signedOut, started, loaded, openA);
+    const s = reduce(before, signedIn);
+    expect(s).toMatchObject({
+      auth: { kind: 'signedIn', email: 'a@b.c' },
+      list: { kind: 'idle' },
+      openId: null,
+      content: '',
+      status: { text: MSG.preparing, busy: true },
+    });
+  });
+
   it('changes nothing when the same user is reported again', () => {
     expectIgnored(run(signedIn, started, loaded, openA), signedIn);
   });

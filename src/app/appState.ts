@@ -108,7 +108,19 @@ function resolveAuth(state: AppState, email: string | null): AppState {
   }
   if (auth.kind === 'signedIn' && auth.email === email) return state;
   // A different user replaces the current one: sign the old one out first.
-  const base = auth.kind === 'signedIn' ? signOut(state) : state;
+  // Signed-out users may have a local mindmap open; clear its list/openId (and content if saved)
+  // so it is not carried into the Firestore store.
+  const base =
+    auth.kind === 'signedIn'
+      ? signOut(state)
+      : auth.kind === 'signedOut'
+        ? {
+            ...state,
+            list: { kind: 'idle' as const },
+            openId: null,
+            content: state.openId !== null ? '' : state.content,
+          }
+        : state;
   return {
     ...base,
     auth: { kind: 'signedIn', email },
@@ -151,8 +163,7 @@ export function reduce(state: AppState, action: AppAction): AppState {
     case 'listLoaded': {
       if (!isAwaited(state, action.token)) return state;
       const count = action.items.length;
-      // openId is kept even if the reloaded list no longer has that id; what to do then is
-      // decided when saving and deleting are added.
+      // openId is kept even if the reloaded list no longer has that id.
       return {
         ...state,
         list: { kind: 'loaded', items: sortByCreatedDesc(action.items) },

@@ -138,18 +138,29 @@ export function createAutoSaver(
   };
 }
 
+export interface DeleteOptions {
+  beforeRemove?: () => Promise<void>;
+  isCurrent?: () => boolean;
+}
+
 /** Deletes a mindmap and dispatches the resulting state transitions. */
 export async function submitDelete(
   store: MindmapStore,
   id: string,
   name: string,
-  dispatch: Dispatch<AppAction>
+  dispatch: Dispatch<AppAction>,
+  options: DeleteOptions = {}
 ): Promise<void> {
+  const { beforeRemove, isCurrent = () => true } = options;
   dispatch({ type: 'deleteSubmitted' });
   try {
+    await beforeRemove?.();
+    if (!isCurrent()) return;
     await store.remove(id);
+    if (!isCurrent()) return;
     dispatch({ type: 'deleteSucceeded', id, name });
   } catch {
+    if (!isCurrent()) return;
     dispatch({ type: 'deleteFailed', message: MSG.deleteFailed });
   }
 }

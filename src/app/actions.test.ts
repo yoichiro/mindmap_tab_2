@@ -290,4 +290,42 @@ describe('submitDelete', () => {
       { type: 'deleteFailed', message: MSG.deleteFailed },
     ]);
   });
+
+  it('dispatches deleteSubmitted before awaiting beforeRemove and skips remove if cancelled', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(async () => {}),
+    };
+    let current = true;
+    await submitDelete(store, 'id-1', 'My Map', dispatch, {
+      beforeRemove: async () => {
+        expect(dispatch).toHaveBeenCalledWith({ type: 'deleteSubmitted' });
+        expect(store.remove).not.toHaveBeenCalled();
+        current = false;
+      },
+      isCurrent: () => current,
+    });
+    expect(store.remove).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([{ type: 'deleteSubmitted' }]);
+  });
+
+  it('skips deleteSucceeded if isCurrent becomes false while store.remove is in flight', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    let current = true;
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(async () => {
+        current = false;
+      }),
+    };
+    await submitDelete(store, 'id-1', 'My Map', dispatch, {
+      isCurrent: () => current,
+    });
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([{ type: 'deleteSubmitted' }]);
+  });
 });
