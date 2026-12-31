@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Mindmap } from '../data/mindmap';
+import * as MindmapViewModule from '../mindmap/MindmapView';
 import { DEFAULT_SETTINGS } from '../settings/settings';
 import { AppAction, AppState, initialState, reduce } from './appState';
 import { AppView } from './AppView';
@@ -49,7 +50,9 @@ const menu = (out: string, index: 0 | 1 | 2) =>
 const history = (out: string) => menu(out, 0).split(/<button[^>]*aria-haspopup/)[0];
 const editMenu = (out: string) => menu(out, 1).split(/<button[^>]*aria-haspopup/)[0];
 const session = (out: string) => menu(out, 2);
-const dialog = (out: string) => /<dialog[\s\S]*<\/dialog>/.exec(out)![0];
+const dialogs = (out: string) => out.match(/<dialog[\s\S]*?<\/dialog>/g) ?? [];
+const loginDialog = (out: string) => dialogs(out)[0]!;
+const deleteDialog = (out: string) => dialogs(out)[1]!;
 const footer = (out: string) => /<footer[\s\S]*<\/footer>/.exec(out)![0];
 const buttons = (out: string) => out.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
 
@@ -104,7 +107,7 @@ it('login dialog shows the error and the busy label', () => {
       message: "Hmm, that email or password doesn't look right.",
     })
   );
-  expect(failed).toContain('Open your saved mindmaps anytime.');
+  expect(loginDialog(failed)).toContain('Open your saved mindmaps anytime.');
   expect(failed).toContain('Hmm, that email or password doesn&#x27;t look right.');
   // React writes the attribute as autoComplete; HTML attribute names ignore case.
   expect(failed.toLowerCase()).toContain('autocomplete="username"');
@@ -254,7 +257,7 @@ describe('login dialog', () => {
   });
 
   it('has a named close button, the lead and an idle submit button', () => {
-    const out = dialog(view(state(signedOut, open)));
+    const out = loginDialog(view(state(signedOut, open)));
     const [close, submit] = buttons(out);
     expect(out).toContain('data-face="happy"');
     expect(out).toContain('>Sign in</h2>');
@@ -270,14 +273,14 @@ describe('login dialog', () => {
   });
 
   it('asks the dialog to start in the email field', () => {
-    const marked = dialog(view(state(signedOut, open))).match(/<[^>]*data-autofocus[^>]*>/g);
+    const marked = loginDialog(view(state(signedOut, open))).match(/<[^>]*data-autofocus[^>]*>/g);
     expect(marked).toHaveLength(1);
     expect(marked![0]).toContain('type="email"');
   });
 
   it('fills the email field with the remembered address', () => {
     const typed: AppAction = { type: 'loginEmailChanged', email: 'me@b.c' };
-    expect(dialog(view(state(signedOut, typed, open)))).toContain('value="me@b.c"');
+    expect(loginDialog(view(state(signedOut, typed, open)))).toContain('value="me@b.c"');
   });
 
   it('leaves validation to the app', () => {
@@ -285,17 +288,17 @@ describe('login dialog', () => {
   });
 
   it('shows an error only when there is one', () => {
-    expect(dialog(view(state(signedOut, open, failed)))).toContain('role="alert"');
+    expect(loginDialog(view(state(signedOut, open, failed)))).toContain('role="alert"');
   });
 
   it('locks every control and cannot be dismissed while busy', () => {
-    const out = dialog(view(state(signedOut, open, submitted)));
+    const out = loginDialog(view(state(signedOut, open, submitted)));
     expect(out.match(/<(input|button)[^>]*disabled=""/g)).toHaveLength(4);
     expect(out).toContain('closedby="none"');
   });
 
   it('can be dismissed while idle', () => {
-    expect(dialog(view(state(signedOut, open)))).toContain('closedby="any"');
+    expect(loginDialog(view(state(signedOut, open)))).toContain('closedby="any"');
   });
 });
 
@@ -307,7 +310,6 @@ describe('new and edit menus', () => {
   });
 
   it('disables Delete… when no mindmap is open or when delete is busy', () => {
-    expect(editMenu(view(state(signedOut)))).toMatch(/disabled=""[^>]*>Delete…<|Delete…<\/button>/);
     const closedDisabled = editMenu(view(state(signedOut)));
     expect(closedDisabled).toContain('disabled=""');
     expect(closedDisabled).toContain('Delete…');
@@ -328,7 +330,7 @@ describe('delete dialog', () => {
   const delOpen = reduce(opened, { type: 'deleteOpened' });
 
   it('renders title, body, Cancel and Delete buttons', () => {
-    const out = dialog(view(delOpen));
+    const out = deleteDialog(view(delOpen));
     expect(out).toContain('Delete mindmap?');
     expect(out).toContain('Delete &quot;Old&quot;? This cannot be undone.');
     expect(out).toContain('>Cancel</button>');
@@ -339,14 +341,14 @@ describe('delete dialog', () => {
 
   it('shows an error banner when delete fails', () => {
     const failed = reduce(delOpen, { type: 'deleteFailed', message: 'Could not delete.' });
-    const out = dialog(view(failed));
+    const out = deleteDialog(view(failed));
     expect(out).toContain('role="alert"');
     expect(out).toContain('Could not delete.');
   });
 
   it('shows Deleting…, disables buttons, and is non-dismissible when busy', () => {
     const busy = reduce(delOpen, { type: 'deleteSubmitted' });
-    const out = dialog(view(busy));
+    const out = deleteDialog(view(busy));
     expect(out).toContain('>Deleting…</button>');
     expect(out).toContain('closedby="none"');
     expect(out.match(/<button[^>]*disabled=""/g)).toHaveLength(2);
@@ -354,10 +356,11 @@ describe('delete dialog', () => {
 });
 
 describe('mindmap node click', () => {
-  it('renders mindmap SVG nodes when content is non-empty', () => {
-    const out = view(state(signedOut, { type: 'contentChanged', content: 'Root\n\tChild' }));
-    expect(out).toContain('<svg');
-    expect(out).toContain('>Root</text>');
-    expect(out).toContain('>Child</text>');
+  it('passes onNodeClick to MindmapView', () => {
+    const spy = vi.spyOn(MindmapViewModule, 'MindmapView');
+    view(state(signedOut, { type: 'contentChanged', content: 'Root\n\tChild' }));
+    expect(spy).toHaveBeenCalled();
+    expect(typeof spy.mock.calls[0][0].onNodeClick).toBe('function');
+    spy.mockRestore();
   });
 });

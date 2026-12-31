@@ -104,8 +104,10 @@ function MainContent() {
       }
       onLogout={signOut}
       onNewMindmap={() => {
-        void autoSaverRef.current?.flush();
-        dispatch({ type: 'mindmapNewCreated' });
+        void (async () => {
+          await autoSaverRef.current?.flush();
+          dispatch({ type: 'mindmapNewCreated' });
+        })();
       }}
       onDeleteRequest={() => dispatch({ type: 'deleteOpened' })}
       onDeleteClose={() => dispatch({ type: 'deleteClosed' })}

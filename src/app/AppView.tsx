@@ -171,12 +171,17 @@ export function AppView({
   const { auth, list, openId, content, status, login, loginEmail, deleteDialog } = state;
   const editor = useRef<EditorHandle>(null);
   const [selections, setSelections] = useState(0);
+  const [newSelections, setNewSelections] = useState(0);
   const wasDeleteOpen = useRef(deleteDialog.open);
 
   // An effect, because the menu gives the focus to its trigger right after the selection.
   useEffect(() => {
     if (selections > 0) editor.current?.jumpTo(0);
   }, [selections]);
+
+  useEffect(() => {
+    if (newSelections > 0) editor.current?.focus();
+  }, [newSelections]);
 
   useEffect(() => {
     if (wasDeleteOpen.current && !deleteDialog.open && openId === null) {
@@ -201,7 +206,7 @@ export function AppView({
               <MenuItem
                 onSelect={() => {
                   onNewMindmap();
-                  editor.current?.focus();
+                  setNewSelections(count => count + 1);
                 }}
               >
                 {MSG.newMindmap}
