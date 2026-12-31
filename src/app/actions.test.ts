@@ -10,7 +10,13 @@ const settle = () => new Promise(resolve => setTimeout(resolve));
 describe('loadList', () => {
   const run = (list: () => Promise<Mindmap[]>) => {
     const dispatch = vi.fn<(action: AppAction) => void>();
-    return { dispatch, cancel: loadList({ list }, 7, dispatch) };
+    const store = {
+      list,
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(),
+    };
+    return { dispatch, cancel: loadList(store, 7, dispatch) };
   };
 
   it('sends the list back with the token of its load', async () => {
