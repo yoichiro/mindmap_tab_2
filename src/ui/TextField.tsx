@@ -8,6 +8,8 @@ interface TextFieldProps {
   onChange: (value: string) => void;
   autoComplete?: string;
   disabled?: boolean;
+  /** Where an enclosing Dialog puts the focus when it opens. */
+  initialFocus?: boolean;
 }
 
 export function TextField({
@@ -17,6 +19,7 @@ export function TextField({
   onChange,
   autoComplete,
   disabled,
+  initialFocus,
 }: TextFieldProps) {
   const id = useId();
   return (
@@ -31,6 +34,7 @@ export function TextField({
         value={value}
         autoComplete={autoComplete}
         disabled={disabled}
+        data-autofocus={initialFocus || undefined}
         onChange={event => onChange(event.target.value)}
       />
     </div>

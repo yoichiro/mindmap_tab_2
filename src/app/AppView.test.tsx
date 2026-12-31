@@ -262,6 +262,12 @@ describe('login dialog', () => {
     expect(out).not.toContain('role="alert"');
   });
 
+  it('asks the dialog to start in the email field', () => {
+    const marked = dialog(view(state(signedOut, open))).match(/<[^>]*data-autofocus[^>]*>/g);
+    expect(marked).toHaveLength(1);
+    expect(marked![0]).toContain('type="email"');
+  });
+
   it('leaves validation to the app', () => {
     expect(view(state(signedOut, open))).toMatch(/<form[^>]*noValidate=""/i);
   });

@@ -16,8 +16,11 @@ export function Dialog({ open, dismissible, onClose, label, children }: DialogPr
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (open && !element.open) element.showModal();
-    else if (!open && element.open) element.close();
+    if (open && !element.open) {
+      element.showModal();
+      // React's autoFocus runs before the dialog is shown, so the focus is moved here.
+      element.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    } else if (!open && element.open) element.close();
   }, [open]);
 
   // Escape and backdrop clicks ask to close; the parent decides through `open`.

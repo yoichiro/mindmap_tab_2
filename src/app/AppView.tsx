@@ -109,6 +109,7 @@ function LoginForm({ email, onEmailChange, busy, error, onSubmit }: LoginFormPro
         label={MSG.email}
         type="email"
         autoComplete="username"
+        initialFocus
         value={email}
         onChange={onEmailChange}
         disabled={busy}
