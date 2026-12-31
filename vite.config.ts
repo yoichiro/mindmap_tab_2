@@ -59,10 +59,15 @@ export default defineConfig({
           dest: 'assets'
         },
         {
-          // The bundled font's licence (SIL OFL 1.1) has to ship with it.
-          src: 'node_modules/@fontsource/zen-maru-gothic/LICENSE',
+          // The bundled fonts' licences (SIL OFL 1.1) have to ship with them.
+          src: 'node_modules/@fontsource/nunito/LICENSE',
           dest: 'licenses',
-          rename: 'ZenMaruGothic-OFL.txt'
+          rename: 'Nunito-OFL.txt'
+        },
+        {
+          src: 'node_modules/@fontsource/jetbrains-mono/LICENSE',
+          dest: 'licenses',
+          rename: 'JetBrainsMono-OFL.txt'
         },
         {
           src: 'src/app/index.html',

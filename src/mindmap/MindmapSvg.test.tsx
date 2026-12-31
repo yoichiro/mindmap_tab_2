@@ -214,7 +214,7 @@ describe('MindmapSvg text', () => {
         x: node.x + segment.x,
         y: node.y + node.height / 2,
         dy: baselineOffset(14),
-        fontFamily: "'Zen Maru Gothic', 'Yu Gothic UI', 'Meiryo', sans-serif",
+        fontFamily: "'Nunito', 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif",
         fontSize: 14,
         fontWeight: 500,
         fill: segment.strike ? '#A9A59E' : '#2D2A32',

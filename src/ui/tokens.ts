@@ -23,7 +23,10 @@ export const colors = {
 
 export const BRANCH_COLORS = [colors.green, colors.red, colors.blue, colors.purple] as const;
 
-export const FONT_FAMILY = "'Zen Maru Gothic', 'Yu Gothic UI', 'Meiryo', sans-serif";
+export const FONT_FAMILY = "'Nunito', 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif";
+
+export const MONO_FONT_FAMILY =
+  "'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace";
 
 /** Pixel values. */
 export const shape = {
@@ -45,7 +48,10 @@ export const shape = {
 const kebab = (name: string) => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
 
 export function cssVariables(): Record<string, string> {
-  const variables: Record<string, string> = { '--mm-font': FONT_FAMILY };
+  const variables: Record<string, string> = {
+    '--mm-font': FONT_FAMILY,
+    '--mm-font-mono': MONO_FONT_FAMILY,
+  };
   Object.entries(colors).forEach(([name, value]) => {
     variables[`--mm-${kebab(name)}`] = value;
   });

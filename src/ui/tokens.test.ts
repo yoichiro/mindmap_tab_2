@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTokens, BRANCH_COLORS, colors, cssVariables, FONT_FAMILY, shape } from './tokens';
+import { applyTokens, BRANCH_COLORS, colors, cssVariables, FONT_FAMILY, MONO_FONT_FAMILY, shape } from './tokens';
 
 describe('tokens', () => {
   it('matches the colours of spec section 5', () => {
@@ -24,7 +24,10 @@ describe('tokens', () => {
       shade: 'rgba(45,42,50,.42)',
     });
     expect(BRANCH_COLORS).toEqual(['#6BCB77', '#FF7B7B', '#4D96FF', '#C79BFF']);
-    expect(FONT_FAMILY).toBe("'Zen Maru Gothic', 'Yu Gothic UI', 'Meiryo', sans-serif");
+    expect(FONT_FAMILY).toBe("'Nunito', 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif");
+    expect(MONO_FONT_FAMILY).toBe(
+      "'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace"
+    );
     expect(shape).toEqual({
       lineCard: 2.5,
       lineControl: 2,
@@ -50,8 +53,9 @@ describe('tokens', () => {
     expect(vars['--mm-radius-card']).toBe('16px');
     expect(vars['--mm-shadow-node']).toBe('3px');
     expect(vars['--mm-font']).toBe(FONT_FAMILY);
+    expect(vars['--mm-font-mono']).toBe(MONO_FONT_FAMILY);
     expect(Object.keys(vars)).toHaveLength(
-      Object.keys(colors).length + Object.keys(shape).length + 1
+      Object.keys(colors).length + Object.keys(shape).length + 2
     );
   });
 
