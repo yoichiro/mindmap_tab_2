@@ -42,7 +42,10 @@ const view = (
       onLoginRequest={noop}
       onLoginClose={noop}
       onLoginEmailChange={noop}
+      onLoginModeChange={noop}
       onLoginSubmit={noop}
+      onSignUpSubmit={noop}
+      onPasswordResetSubmit={noop}
       onLogout={noop}
       onNewMindmap={noop}
       onDeleteRequest={noop}
@@ -322,7 +325,7 @@ describe('login dialog', () => {
 
   it('locks every control and cannot be dismissed while busy', () => {
     const out = loginDialog(view(state(signedOut, open, submitted)));
-    expect(out.match(/<(input|button)[^>]*disabled=""/g)).toHaveLength(4);
+    expect(out.match(/<(input|button)[^>]*disabled=""/g)).toHaveLength(6);
     expect(out).toContain('closedby="none"');
   });
 
@@ -633,5 +636,165 @@ describe('layout menu and status bar controls', () => {
 
     view(initialState, DEFAULT_SETTINGS, { kind: 'split', ratio: 0.5 });
     expect(mindmapViewProps.mock.calls.at(-1)?.[0].visible).toBe(true);
+  });
+});
+
+describe('AuthDialog modes', () => {
+  it('signIn mode: shows Sign in heading, autocomplete, forgot/create links, and disables links when busy', () => {
+    const out = loginDialog(view(state(signedOut, open)));
+    expect(out).toContain('aria-label="Sign in"');
+    expect(out).toContain('>Sign in</h2>');
+    expect(out).toContain('autoComplete="username"');
+    expect(out).toContain('autoComplete="current-password"');
+    expect(out).toContain('Forgot password?');
+    expect(out).toContain('Create account');
+
+    const busyOut = loginDialog(view(state(signedOut, open, submitted)));
+    expect(busyOut).toMatch(/<button[^>]*disabled=""[^>]*>Forgot password\?<\/button>/);
+    expect(busyOut).toMatch(/<button[^>]*disabled=""[^>]*>Create account<\/button>/);
+  });
+
+  it('signUp mode: shows Create account heading, 3 inputs, submit button, and Back to sign in link', () => {
+    const out = loginDialog(
+      view(state(signedOut, open, { type: 'loginModeChanged', mode: 'signUp' }))
+    );
+    expect(out).toContain('aria-label="Create account"');
+    expect(out).toContain('>Create account</h2>');
+    expect(out).toContain('Sync your mindmaps across devices.');
+    expect(out).toContain('Email');
+    expect(out).toContain('Password');
+    expect(out).toContain('Confirm password');
+    expect(out.match(/autoComplete="new-password"/g)).toHaveLength(2);
+    expect(out).toContain('>Create account</button>');
+    expect(out).toContain('Back to sign in');
+
+    const busyOut = loginDialog(
+      view(state(signedOut, open, { type: 'loginModeChanged', mode: 'signUp' }, submitted))
+    );
+    expect(busyOut).toContain('Creating account…');
+  });
+
+  it('reset mode: shows Reset password heading, email only, submit button, and Back to sign in link', () => {
+    const out = loginDialog(
+      view(state(signedOut, open, { type: 'loginModeChanged', mode: 'reset' }))
+    );
+    expect(out).toContain('aria-label="Reset password"');
+    expect(out).toContain('>Reset password</h2>');
+    expect(out).toContain('Enter your email to receive a reset link.');
+    expect(out).toContain('Email');
+    expect(out).not.toContain('type="password"');
+    expect(out).toContain('>Send reset email</button>');
+    expect(out).toContain('Back to sign in');
+
+    const busyOut = loginDialog(
+      view(state(signedOut, open, { type: 'loginModeChanged', mode: 'reset' }, submitted))
+    );
+    expect(busyOut).toContain('Sending…');
+  });
+
+  it('reset mode with notice: renders role="status" banner and no role="alert"', () => {
+    const out = loginDialog(
+      view(
+        state(
+          signedOut,
+          open,
+          { type: 'loginModeChanged', mode: 'reset' },
+          submitted,
+          {
+            type: 'loginNoticeShown',
+            message: 'If an account exists for that email, a reset link has been sent.',
+          }
+        )
+      )
+    );
+    expect(out).toContain('role="status"');
+    expect(out).toContain('If an account exists for that email, a reset link has been sent.');
+    expect(out).not.toContain('role="alert"');
+  });
+
+  it('signUp and reset modes with error: render role="alert" banner', () => {
+    const signUpErr = loginDialog(
+      view(
+        state(
+          signedOut,
+          open,
+          { type: 'loginModeChanged', mode: 'signUp' },
+          submitted,
+          { type: 'loginFailed', message: 'Passwords do not match.' }
+        )
+      )
+    );
+    expect(signUpErr).toContain('role="alert"');
+    expect(signUpErr).toContain('Passwords do not match.');
+
+    const resetErr = loginDialog(
+      view(
+        state(
+          signedOut,
+          open,
+          { type: 'loginModeChanged', mode: 'reset' },
+          submitted,
+          { type: 'loginFailed', message: 'Please enter a valid email address.' }
+        )
+      )
+    );
+    expect(resetErr).toContain('role="alert"');
+    expect(resetErr).toContain('Please enter a valid email address.');
+  });
+
+  it('produces zero style= attributes across all 3 modes (including error and notice)', () => {
+    const modes: AppState[] = [
+      state(signedOut, open),
+      state(signedOut, open, { type: 'loginModeChanged', mode: 'signUp' }, submitted, {
+        type: 'loginFailed',
+        message: 'err',
+      }),
+      state(
+        signedOut,
+        open,
+        { type: 'loginModeChanged', mode: 'reset' },
+        submitted,
+        { type: 'loginNoticeShown', message: 'notice' }
+      ),
+    ];
+    for (const s of modes) {
+      expect(loginDialog(view(s))).not.toContain('style=');
+    }
+  });
+
+  it('renders at most one data-autofocus target per mode and email state', () => {
+    const countAutofocus = (s: AppState) =>
+      (loginDialog(view(s)).match(/data-autofocus/g) ?? []).length;
+
+    expect(countAutofocus(state(signedOut, open))).toBe(1);
+    expect(
+      countAutofocus(state(signedOut, open, { type: 'loginEmailChanged', email: 'a@b.c' }))
+    ).toBe(1);
+    expect(
+      countAutofocus(state(signedOut, open, { type: 'loginModeChanged', mode: 'signUp' }))
+    ).toBe(1);
+    expect(
+      countAutofocus(
+        state(
+          signedOut,
+          open,
+          { type: 'loginModeChanged', mode: 'signUp' },
+          { type: 'loginEmailChanged', email: 'a@b.c' }
+        )
+      )
+    ).toBe(1);
+    expect(
+      countAutofocus(state(signedOut, open, { type: 'loginModeChanged', mode: 'reset' }))
+    ).toBe(1);
+    expect(
+      countAutofocus(
+        state(
+          signedOut,
+          open,
+          { type: 'loginModeChanged', mode: 'reset' },
+          { type: 'loginEmailChanged', email: 'a@b.c' }
+        )
+      )
+    ).toBe(1);
   });
 });

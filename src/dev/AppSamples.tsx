@@ -1,6 +1,6 @@
 // Every state of the whole screen, each wired to its own reducer so that menus really work.
 import { useReducer, useState } from 'react';
-import { submitLogin } from '../app/actions';
+import { submitLogin, submitPasswordReset, submitSignUp } from '../app/actions';
 import { AppAction, AppState, initialState, reduce } from '../app/appState';
 import { AppView } from '../app/AppView';
 import { loginErrorMessage } from '../app/authErrors';
@@ -81,6 +81,36 @@ const SAMPLES: { name: string; state: AppState; dialog?: AppAction[] }[] = [
     dialog: [{ type: 'loginOpened' }, { type: 'loginSubmitted' }],
   },
   {
+    name: 'Create account dialog',
+    state: build(signedOut),
+    dialog: [{ type: 'loginOpened' }, { type: 'loginModeChanged', mode: 'signUp' }],
+  },
+  {
+    name: 'Create account error',
+    state: build(signedOut),
+    dialog: [
+      { type: 'loginOpened' },
+      { type: 'loginModeChanged', mode: 'signUp' },
+      { type: 'loginSubmitted' },
+      { type: 'loginFailed', message: loginErrorMessage({ code: 'auth/email-already-in-use' }) },
+    ],
+  },
+  {
+    name: 'Reset password dialog',
+    state: build(signedOut),
+    dialog: [{ type: 'loginOpened' }, { type: 'loginModeChanged', mode: 'reset' }],
+  },
+  {
+    name: 'Reset email sent',
+    state: build(signedOut),
+    dialog: [
+      { type: 'loginOpened' },
+      { type: 'loginModeChanged', mode: 'reset' },
+      { type: 'loginSubmitted' },
+      { type: 'loginNoticeShown', message: MSG.resetEmailSent },
+    ],
+  },
+  {
     name: 'Delete dialog',
     state: build(signedIn, started, loaded, { type: 'mindmapOpened', id: 'camp' }),
     dialog: [{ type: 'deleteOpened' }],
@@ -103,6 +133,22 @@ const later = (run: () => void) => window.setTimeout(run, 1500);
 const fakeSignIn = (_: string, password: string) =>
   new Promise<void>((resolve, reject) =>
     later(() => (password === 'ok' ? resolve() : reject({ code: 'auth/wrong-password' })))
+  );
+
+const fakeSignUp = (email: string) =>
+  new Promise<void>((resolve, reject) =>
+    later(() =>
+      email === 'taken@example.com' ? reject({ code: 'auth/email-already-in-use' }) : resolve()
+    )
+  );
+
+const fakeSendReset = (email: string) =>
+  new Promise<void>((resolve, reject) =>
+    later(() => {
+      if (email === 'error@example.com') reject({ code: 'auth/network-request-failed' });
+      else if (email === 'unknown@example.com') reject({ code: 'auth/user-not-found' });
+      else resolve();
+    })
   );
 
 function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
@@ -151,6 +197,7 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
           onLoginRequest={() => dispatch({ type: 'loginOpened' })}
           onLoginClose={() => dispatch({ type: 'loginClosed' })}
           onLoginEmailChange={email => dispatch({ type: 'loginEmailChanged', email })}
+          onLoginModeChange={mode => dispatch({ type: 'loginModeChanged', mode })}
           onLoginSubmit={(email, password) =>
             void submitLogin(
               email,
@@ -161,6 +208,21 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
               },
               dispatch
             )
+          }
+          onSignUpSubmit={(email, password, confirm) =>
+            void submitSignUp(
+              email,
+              password,
+              confirm,
+              async address => {
+                await fakeSignUp(address);
+                dispatch({ type: 'authResolved', email: address });
+              },
+              dispatch
+            )
+          }
+          onPasswordResetSubmit={email =>
+            void submitPasswordReset(email, fakeSendReset, dispatch)
           }
           onLogout={() => dispatch(signedOut)}
           onNewMindmap={() => dispatch({ type: 'mindmapNewCreated' })}

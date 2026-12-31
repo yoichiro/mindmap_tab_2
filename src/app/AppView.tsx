@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
   type KeyboardEvent,
   type PointerEvent,
   type RefObject,
@@ -40,11 +39,10 @@ import { Dialog } from '../ui/Dialog';
 import { Face } from '../ui/Face';
 import { LoadingDots } from '../ui/LoadingDots';
 import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../ui/Menu';
-import { TextField } from '../ui/TextField';
 import { useBrowserLayoutEffect } from '../ui/useBrowserLayoutEffect';
-import type { AppState } from './appState';
+import { AuthDialog } from './AuthDialog';
+import type { AppState, AuthDialogMode } from './appState';
 import { formatDateTime } from './formatDate';
-import { shouldFocusPassword } from './loginFocus';
 import { MSG } from './messages';
 import styles from './AppView.module.css';
 
@@ -92,7 +90,10 @@ export interface AppViewProps {
   onLoginRequest: () => void;
   onLoginClose: () => void;
   onLoginEmailChange: (email: string) => void;
+  onLoginModeChange: (mode: AuthDialogMode) => void;
   onLoginSubmit: (email: string, password: string) => void;
+  onSignUpSubmit: (email: string, password: string, confirmPassword: string) => void;
+  onPasswordResetSubmit: (email: string) => void;
   onLogout: () => void;
   onNewMindmap: () => void;
   onDeleteRequest: () => void;
@@ -194,66 +195,6 @@ function SettingsItems({ settings, onSettingChange }: SettingsItemsProps) {
       {item('showLastMindmap', true, MSG.settingsOn)}
       {item('showLastMindmap', false, MSG.settingsOff)}
     </>
-  );
-}
-
-interface LoginFormProps {
-  email: string;
-  onEmailChange: (email: string) => void;
-  busy: boolean;
-  error: string | null;
-  onSubmit: (email: string, password: string) => void;
-}
-
-// Mounted only while the dialog is open, so the password never outlives the dialog.
-function LoginForm({ email, onEmailChange, busy, error, onSubmit }: LoginFormProps) {
-  const [password, setPassword] = useState('');
-  const form = useRef<HTMLFormElement>(null);
-  const wasBusy = useRef(busy);
-
-  useEffect(() => {
-    if (shouldFocusPassword(wasBusy.current, busy, error)) {
-      form.current?.querySelector<HTMLInputElement>('input[type="password"]')?.focus();
-    }
-    wasBusy.current = busy;
-  }, [busy, error]);
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    onSubmit(email, password);
-  };
-
-  return (
-    // The app words every error itself, so the browser's own validation is off.
-    <form ref={form} noValidate onSubmit={handleSubmit}>
-      <TextField
-        label={MSG.email}
-        type="email"
-        autoComplete="username"
-        initialFocus
-        value={email}
-        onChange={onEmailChange}
-        disabled={busy}
-      />
-      <TextField
-        label={MSG.password}
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={setPassword}
-        disabled={busy}
-      />
-      {error !== null && (
-        <div className={styles.loginError}>
-          <AlertBanner>{error}</AlertBanner>
-        </div>
-      )}
-      <div className={styles.submit}>
-        <Button variant="primary" type="submit" block disabled={busy}>
-          {busy ? MSG.loginBusy : MSG.loginSubmit}
-        </Button>
-      </div>
-    </form>
   );
 }
 
@@ -400,7 +341,10 @@ export function AppView({
   onLoginRequest,
   onLoginClose,
   onLoginEmailChange,
+  onLoginModeChange,
   onLoginSubmit,
+  onSignUpSubmit,
+  onPasswordResetSubmit,
   onLogout,
   onNewMindmap,
   onDeleteRequest,
@@ -727,38 +671,16 @@ export function AppView({
         <LayoutButtons active={active} onSelect={preset => onLayoutChange(presetLayout(preset))} />
       </footer>
 
-      <Dialog
-        open={login.open}
-        dismissible={!login.busy}
+      <AuthDialog
+        login={login}
+        email={loginEmail}
+        onEmailChange={onLoginEmailChange}
+        onModeChange={onLoginModeChange}
         onClose={onLoginClose}
-        label={MSG.loginTitle}
-      >
-        {login.open && (
-          <>
-            <button
-              type="button"
-              className={styles.close}
-              aria-label={MSG.close}
-              disabled={login.busy}
-              onClick={onLoginClose}
-            >
-              ×
-            </button>
-            <div className={styles.face}>
-              <Face kind="happy" size={54} />
-            </div>
-            <h2 className={styles.loginTitle}>{MSG.loginTitle}</h2>
-            <p className={styles.lead}>{MSG.loginLead}</p>
-            <LoginForm
-              email={loginEmail}
-              onEmailChange={onLoginEmailChange}
-              busy={login.busy}
-              error={login.error}
-              onSubmit={onLoginSubmit}
-            />
-          </>
-        )}
-      </Dialog>
+        onLoginSubmit={onLoginSubmit}
+        onSignUpSubmit={onSignUpSubmit}
+        onPasswordResetSubmit={onPasswordResetSubmit}
+      />
       <Dialog
         open={deleteDialog.open}
         dismissible={!deleteDialog.busy}

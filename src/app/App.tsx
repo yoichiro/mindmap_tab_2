@@ -5,7 +5,7 @@ import { FirestoreMindmapStore } from '../data/firestoreStore';
 import { ChromeLocalMindmapStore, createMemoryStorageArea } from '../data/chromeLocalStore';
 import { mindmapName } from '../data/mindmap';
 import type { MindmapStore } from '../data/store';
-import { logout, signInWithEmail } from '../firebase/auth';
+import { logout, sendPasswordReset, signInWithEmail, signUpWithEmail } from '../firebase/auth';
 import { db } from '../firebase/config';
 import { layoutsEqual, readLayout, writeLayout } from '../layout/layout';
 import {
@@ -22,6 +22,8 @@ import {
   recordSaves,
   submitDelete,
   submitLogin,
+  submitPasswordReset,
+  submitSignUp,
   type AutoSaver,
 } from './actions';
 import { createInitialState, openMindmapCreated, reduce } from './appState';
@@ -149,8 +151,15 @@ function MainContent() {
       onLoginRequest={() => dispatch({ type: 'loginOpened' })}
       onLoginClose={() => dispatch({ type: 'loginClosed' })}
       onLoginEmailChange={address => dispatch({ type: 'loginEmailChanged', email: address })}
+      onLoginModeChange={mode => dispatch({ type: 'loginModeChanged', mode })}
       onLoginSubmit={(address, password) =>
         void submitLogin(address, password, signInWithEmail, dispatch)
+      }
+      onSignUpSubmit={(address, password, confirm) =>
+        void submitSignUp(address, password, confirm, signUpWithEmail, dispatch)
+      }
+      onPasswordResetSubmit={address =>
+        void submitPasswordReset(address, sendPasswordReset, dispatch)
       }
       onLogout={signOut}
       onNewMindmap={() => {

@@ -165,58 +165,6 @@
   box-shadow: 0 0 0 var(--mm-ring-focus) var(--mm-focus);
 }
 
-.close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: var(--mm-line-control) solid var(--mm-ink);
-  border-radius: var(--mm-radius-pill);
-  background: var(--mm-surface);
-  color: var(--mm-ink);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.close:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.face {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 6px;
-}
-
-.loginTitle {
-  margin: 6px 0 2px;
-  font-size: 17px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.lead {
-  margin: 0 0 4px;
-  font-size: 12px;
-  text-align: center;
-  word-break: auto-phrase;
-  text-wrap: balance;
-  opacity: 0.7;
-}
-
-.loginError {
-  margin-top: 12px;
-}
-
-.submit {
-  margin-top: 12px;
-}
-
 .deleteTitle {
   margin: 0 0 8px;
   font-size: 17px;
