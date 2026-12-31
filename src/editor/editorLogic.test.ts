@@ -5,6 +5,7 @@ import {
   keyAction,
   KeyInput,
   revealScroll,
+  selectionInsertion,
   toTextareaOffset,
 } from './editorLogic';
 
@@ -82,6 +83,18 @@ describe('toTextareaOffset', () => {
   it('clamps to the text', () => {
     expect(toTextareaOffset('ab', -5)).toBe(0);
     expect(toTextareaOffset('a\r\nb', 99)).toBe(3);
+  });
+});
+
+describe('selectionInsertion', () => {
+  it('counts the inserted text as the textarea holds it, with LF line ends', () => {
+    expect(selectionInsertion(1, 1, 'x\r\ny\rz')).toEqual({
+      from: 1,
+      to: 1,
+      text: 'x\ny\nz',
+      selectionStart: 6,
+      selectionEnd: 6,
+    });
   });
 });
 

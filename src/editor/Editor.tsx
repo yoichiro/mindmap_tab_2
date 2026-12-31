@@ -10,9 +10,16 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { changesText, columnX, keyAction, revealScroll, toTextareaOffset } from './editorLogic';
 import {
-  insertionReplacement,
+  changesText,
+  columnX,
+  keyAction,
+  revealScroll,
+  selectionInsertion,
+  toTextareaOffset,
+  toTextareaText,
+} from './editorLogic';
+import {
   lineIndentLevels,
   newlineReplacement,
   offsetToLine,
@@ -68,7 +75,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
   ref
 ) {
   // A textarea turns every line end into LF; doing it here keeps React from rewriting the value.
-  const text = useMemo(() => value.replace(/\r\n?/g, '\n'), [value]);
+  const text = useMemo(() => toTextareaText(value), [value]);
   const levels = useMemo(() => lineIndentLevels(text), [text]);
   const [activeLine, setActiveLine] = useState(0);
 
@@ -199,7 +206,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
       replaceSelection(insert) {
         const input = inputRef.current;
         if (input) {
-          apply(insertionReplacement(input.selectionStart, input.selectionEnd, insert));
+          apply(selectionInsertion(input.selectionStart, input.selectionEnd, insert));
         }
       },
     }),

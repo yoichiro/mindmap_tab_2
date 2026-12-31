@@ -94,9 +94,19 @@
   resize: none;
 }
 
-/* The caret and the active line show the focus. */
+/* The focus ring is drawn by the editor, above the band and inside its clipping edges. */
 .input:focus-visible {
   outline: none;
+}
+
+/* The corners follow the inner edge of the host card. */
+.editor:has(.input:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--mm-ring-focus) solid var(--mm-focus);
+  border-radius: calc(var(--mm-radius-card) - var(--mm-line-card));
+  pointer-events: none;
 }
 
 .input::placeholder {

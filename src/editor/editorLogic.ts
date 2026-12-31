@@ -1,5 +1,5 @@
 // Pure decisions behind the editor component.
-import { Replacement } from './textOps';
+import { insertionReplacement, Replacement } from './textOps';
 
 export interface KeyInput {
   key: string;
@@ -45,6 +45,16 @@ export function changesText(
   { from, to, text }: Pick<Replacement, 'from' | 'to' | 'text'>
 ): boolean {
   return value.slice(from, to) !== text;
+}
+
+/** A textarea holds LF line ends only. */
+export function toTextareaText(source: string): string {
+  return source.replace(/\r\n?/g, '\n');
+}
+
+/** Replaces the selection with the text, leaving the caret after what the textarea will hold. */
+export function selectionInsertion(from: number, to: number, text: string): Replacement {
+  return insertionReplacement(from, to, toTextareaText(text));
 }
 
 /** Converts an offset in the source into one in the textarea, which holds LF line ends only. */
