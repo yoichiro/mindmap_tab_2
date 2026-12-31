@@ -132,7 +132,7 @@ git commit -m "Add settings writing, last-loaded mindmap storage, and startup mi
 | `mindmapOpened` / `mindmapNewCreated` / `saveCreated` | `null` |
 | `listFailed` / `listLoadStarted` / その他 | 維持 |
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/appState.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/appState.test.ts`）**
 
 既存テストのヘルパー（認証解決済み state の作り方、`listLoaded` の投げ方）にならう。以下、`armed = createInitialState({ lastLoaded: 20, enabled: true })`、`items = [{ id: 'a', content: 'Alpha', created: 10, updated: 0 }, { id: 'b', content: 'Beta', created: 20, updated: 0 }]`、「起動」= `authResolved`（`email: null`）→ `listLoadStarted`。
 
@@ -149,23 +149,23 @@ git commit -m "Add settings writing, last-loaded mindmap storage, and startup mi
 - `mindmapNewCreated`、`saveCreated`（一覧が届く前に保存が完了）、`mindmapOpened` のそれぞれで `startup === null` になる。内容が変わらない `contentChanged('')` では残る。
 - `openMindmapCreated`: 上の自動オープン後の state → `20`。`initialState` → `null`。`openId` が一覧に無い → `null`。開いている項目の `created` が `0` → `null`（**Review Focus 4**）。`saveCreated` で新規が開いた state → その `item.created`。
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/appState.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: `src/app/appState.ts` を実装する**
+- [x] **Step 3: `src/app/appState.ts` を実装する**
 
 - `signOut()` は `...initialState` を広げているので、`initialState.startup` が `null` であれば自動的に失効する。`autoOpens` はログアウトで `0` に戻ってよい（`AppView` は増えたときだけ反応する）。
 - `resolveAuth` が同じ state をそのまま返す経路（変化なし）では `startup` も変えない。
 - 既存の `listLoaded` のステータス（`MSG.none` / `MSG.loaded(count)`）は、自動で開かなかった場合はそのまま。
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors、新しい警告無し）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/app/appState.ts src/app/appState.test.ts
