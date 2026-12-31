@@ -597,12 +597,17 @@ describe('layout menu and status bar controls', () => {
     expect(splitOut).not.toContain(styles.panesSingle);
     expect(splitOut).not.toContain(styles.hidden);
 
+    const paneCards = (out: string) =>
+      (out.match(/<div class="[^"]*"/g) ?? []).filter(tag =>
+        tag.split('"')[1].split(/\s+/).includes(styles.pane)
+      );
+
     const mapOnlyOut = view(initialState, DEFAULT_SETTINGS, { kind: 'mindmapOnly' });
     expect(mapOnlyOut).not.toContain('role="separator"');
     expect(mapOnlyOut).toContain(styles.panesSingle);
     expect(mapOnlyOut).toContain('<textarea');
     expect(mapOnlyOut).toContain('Type on the left and your mindmap will appear right here');
-    const mapOnlyCards = mapOnlyOut.match(/<div class="[^"]*_pane_[^"]*"/g) ?? [];
+    const mapOnlyCards = paneCards(mapOnlyOut);
     expect(mapOnlyCards).toHaveLength(2);
     expect(mapOnlyCards[0]).toContain(styles.hidden);
     expect(mapOnlyCards[1]).not.toContain(styles.hidden);
@@ -612,7 +617,7 @@ describe('layout menu and status bar controls', () => {
     expect(textOnlyOut).toContain(styles.panesSingle);
     expect(textOnlyOut).toContain('<textarea');
     expect(textOnlyOut).toContain('Type on the left and your mindmap will appear right here');
-    const textOnlyCards = textOnlyOut.match(/<div class="[^"]*_pane_[^"]*"/g) ?? [];
+    const textOnlyCards = paneCards(textOnlyOut);
     expect(textOnlyCards).toHaveLength(2);
     expect(textOnlyCards[0]).not.toContain(styles.hidden);
     expect(textOnlyCards[1]).toContain(styles.hidden);

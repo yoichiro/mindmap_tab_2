@@ -388,6 +388,7 @@ export function AppView({
   const dragRatioRef = useRef<number | null>(null);
   const active = activePreset(layout);
   const isSplit = layout.kind === 'split';
+  const mindmapVisible = layout.kind !== 'textOnly';
   const effectiveRatio = isSplit
     ? (dragRatio ?? layout.ratio)
     : DEFAULT_LAYOUT.kind === 'split'
@@ -408,6 +409,21 @@ export function AppView({
     el.style.setProperty('--mm-editor-fr', edFr);
     el.style.setProperty('--mm-map-fr', mapFr);
   }, [isSplit, effectiveRatio]);
+
+  const mindmapElement = useMemo(
+    () => (
+      <MindmapView
+        ref={mindmapRef}
+        source={content}
+        settings={settings}
+        measure={measure}
+        viewKey={openId ?? ''}
+        visible={mindmapVisible}
+        onNodeClick={position => editor.current?.jumpTo(position)}
+      />
+    ),
+    [content, settings, measure, openId, mindmapVisible]
+  );
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !isSplit) return;
@@ -666,15 +682,7 @@ export function AppView({
           <Card
             className={layout.kind === 'textOnly' ? `${styles.pane} ${styles.hidden}` : styles.pane}
           >
-            <MindmapView
-              ref={mindmapRef}
-              source={content}
-              settings={settings}
-              measure={measure}
-              viewKey={openId ?? ''}
-              visible={layout.kind !== 'textOnly'}
-              onNodeClick={position => editor.current?.jumpTo(position)}
-            />
+            {mindmapElement}
           </Card>
         </div>
       </main>
