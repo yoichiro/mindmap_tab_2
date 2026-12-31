@@ -631,7 +631,6 @@ export function AppView({
             className={
               layout.kind === 'mindmapOnly' ? `${styles.pane} ${styles.hidden}` : styles.pane
             }
-            aria-hidden={layout.kind === 'mindmapOnly' || undefined}
           >
             <Editor
               ref={editor}
@@ -666,7 +665,6 @@ export function AppView({
           )}
           <Card
             className={layout.kind === 'textOnly' ? `${styles.pane} ${styles.hidden}` : styles.pane}
-            aria-hidden={layout.kind === 'textOnly' || undefined}
           >
             <MindmapView
               ref={mindmapRef}

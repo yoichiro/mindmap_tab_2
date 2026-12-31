@@ -6,6 +6,7 @@ import { DEFAULT_LAYOUT, type Layout } from '../layout/layout';
 import { DEFAULT_SETTINGS, type Settings } from '../settings/settings';
 import { AppAction, AppState, initialState, reduce } from './appState';
 import { AppView } from './AppView';
+import styles from './AppView.module.css';
 import { formatDateTime } from './formatDate';
 
 // Records the props AppView hands to the map, which still renders as usual.
@@ -584,7 +585,7 @@ describe('layout menu and status bar controls', () => {
     expect(pressedButtons({ kind: 'split', ratio: 0.5 })).toEqual([]);
   });
 
-  it('renders a draggable separator only in split mode with aria-valuenow', () => {
+  it('renders a draggable separator only in split mode and hides inactive panes with CSS', () => {
     const splitOut = view(initialState, DEFAULT_SETTINGS, { kind: 'split', ratio: 0.4 });
     expect(splitOut).toContain('role="separator"');
     expect(splitOut).toContain('aria-orientation="vertical"');
@@ -593,13 +594,28 @@ describe('layout menu and status bar controls', () => {
     expect(splitOut).toContain('aria-valuemax="85"');
     expect(splitOut).toContain('aria-valuenow="40"');
     expect(splitOut).not.toContain('style=');
+    expect(splitOut).not.toContain(styles.panesSingle);
+    expect(splitOut).not.toContain(styles.hidden);
 
     const mapOnlyOut = view(initialState, DEFAULT_SETTINGS, { kind: 'mindmapOnly' });
     expect(mapOnlyOut).not.toContain('role="separator"');
-    expect(mapOnlyOut).toContain('aria-hidden="true"');
+    expect(mapOnlyOut).toContain(styles.panesSingle);
+    expect(mapOnlyOut).toContain('<textarea');
+    expect(mapOnlyOut).toContain('Type on the left and your mindmap will appear right here');
+    const mapOnlyCards = mapOnlyOut.match(/<div class="[^"]*_pane_[^"]*"/g) ?? [];
+    expect(mapOnlyCards).toHaveLength(2);
+    expect(mapOnlyCards[0]).toContain(styles.hidden);
+    expect(mapOnlyCards[1]).not.toContain(styles.hidden);
 
     const textOnlyOut = view(initialState, DEFAULT_SETTINGS, { kind: 'textOnly' });
     expect(textOnlyOut).not.toContain('role="separator"');
+    expect(textOnlyOut).toContain(styles.panesSingle);
+    expect(textOnlyOut).toContain('<textarea');
+    expect(textOnlyOut).toContain('Type on the left and your mindmap will appear right here');
+    const textOnlyCards = textOnlyOut.match(/<div class="[^"]*_pane_[^"]*"/g) ?? [];
+    expect(textOnlyCards).toHaveLength(2);
+    expect(textOnlyCards[0]).not.toContain(styles.hidden);
+    expect(textOnlyCards[1]).toContain(styles.hidden);
   });
 
   it('passes visible=false to MindmapView only in textOnly mode', () => {
