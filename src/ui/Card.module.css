@@ -1,0 +1,6 @@
+.card {
+  border: var(--mm-line-card) solid var(--mm-ink);
+  border-radius: var(--mm-radius-card);
+  background: var(--mm-surface);
+  box-shadow: var(--mm-shadow-card) var(--mm-shadow-card) 0 var(--mm-ink);
+}

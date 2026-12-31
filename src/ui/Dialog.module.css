@@ -1,0 +1,17 @@
+.dialog {
+  /* Room for the card's hard shadow. */
+  padding: 0 var(--mm-shadow-card) var(--mm-shadow-card) 0;
+  border: 0;
+  background: transparent;
+  color: var(--mm-ink);
+}
+
+.dialog::backdrop {
+  background: var(--mm-shade);
+}
+
+.panel {
+  position: relative;
+  width: 280px;
+  padding: 18px 20px 22px;
+}

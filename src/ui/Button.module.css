@@ -1,0 +1,38 @@
+.button {
+  display: inline-block;
+  padding: 7px 15px;
+  border: var(--mm-line-control) solid var(--mm-ink);
+  border-radius: var(--mm-radius-pill);
+  background: var(--mm-surface);
+  box-shadow: var(--mm-shadow-control) var(--mm-shadow-control) 0 var(--mm-ink);
+  color: var(--mm-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The ring is drawn as a second shadow so that it does not cover the hard shadow. */
+.button:focus-visible {
+  outline-color: transparent;
+  box-shadow:
+    var(--mm-shadow-control) var(--mm-shadow-control) 0 var(--mm-ink),
+    0 0 0 var(--mm-ring-focus) var(--mm-focus);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.primary {
+  background: var(--mm-blue);
+  color: var(--mm-surface);
+}
+
+.block {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  font-size: 14px;
+}

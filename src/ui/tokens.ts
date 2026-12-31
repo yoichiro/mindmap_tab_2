@@ -36,6 +36,9 @@ export const shape = {
   radiusField: 12,
   radiusItem: 10,
   radiusNode: 10,
+  radiusPill: 999,
+  ringFocus: 4,
+  lineDot: 1.5,
 } as const;
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);

@@ -12,7 +12,8 @@
     "type-check": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css,html}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,css,html}\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ui": "vite --open /preview/index.html"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.268",
@@ -37,6 +38,7 @@
   "dependencies": {
     "@emotion/react": "^11.11.0",
     "@emotion/styled": "^11.11.0",
+    "@fontsource/zen-maru-gothic": "^6.0.1",
     "@mui/icons-material": "^5.14.0",
     "@mui/material": "^5.14.0",
     "firebase": "^10.7.0",

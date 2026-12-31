@@ -1,0 +1,32 @@
+.field {
+  margin-top: 12px;
+}
+
+.label {
+  display: block;
+  margin: 0 0 5px 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  padding: 9px 13px;
+  border: var(--mm-line-control) solid var(--mm-ink);
+  border-radius: var(--mm-radius-field);
+  background: var(--mm-surface);
+  box-shadow: var(--mm-shadow-control) var(--mm-shadow-control) 0 var(--mm-ink);
+  color: var(--mm-ink);
+  font-size: 13px;
+}
+
+.input:focus-visible {
+  outline-color: transparent;
+  box-shadow:
+    var(--mm-shadow-control) var(--mm-shadow-control) 0 var(--mm-ink),
+    0 0 0 var(--mm-ring-focus) var(--mm-focus);
+}
+
+.input:disabled {
+  opacity: 0.45;
+}

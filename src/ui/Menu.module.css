@@ -1,0 +1,115 @@
+.root {
+  display: inline-block;
+}
+
+.trigger {
+  padding: 6px 12px;
+  border: var(--mm-line-control) solid transparent;
+  border-radius: var(--mm-radius-pill);
+  background: none;
+  color: var(--mm-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger[aria-expanded='true'] {
+  border-color: var(--mm-ink);
+  background: var(--mm-surface);
+  box-shadow: var(--mm-shadow-control) var(--mm-shadow-control) 0 var(--mm-ink);
+}
+
+.caret {
+  margin-left: 0.35em;
+}
+
+/* The invoker is the implicit anchor of its popover. */
+.menu {
+  position-area: block-end span-inline-end;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  inset: auto;
+  width: 230px;
+  max-height: min(360px, 60vh);
+  margin: 8px 0;
+  padding: 6px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: var(--mm-line-card) solid var(--mm-ink);
+  border-radius: var(--mm-radius-card);
+  background: var(--mm-surface);
+  box-shadow: var(--mm-shadow-card) var(--mm-shadow-card) 0 var(--mm-ink);
+  color: var(--mm-ink);
+}
+
+.menu[data-align='end'] {
+  position-area: block-end span-inline-start;
+}
+
+/* The popover scrolls, so its hard shadow needs room inside the viewport. */
+.menu:popover-open {
+  margin-inline-end: var(--mm-shadow-card);
+}
+
+.item {
+  display: block;
+  width: 100%;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: var(--mm-radius-item);
+  background: none;
+  color: var(--mm-ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Long names are cut with an ellipsis, both as plain text and as child elements. */
+.item,
+.item > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item > * {
+  display: block;
+}
+
+.item small {
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+.item:hover,
+.item:focus {
+  background: var(--mm-hover);
+}
+
+.item[aria-checked='true'] {
+  background: var(--mm-yellow);
+  font-weight: 700;
+}
+
+/* Inset, because the scrolling box would clip an outer ring. */
+.item:focus-visible {
+  outline-offset: calc(-1 * var(--mm-ring-focus));
+}
+
+.heading {
+  padding: 6px 11px 4px;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.6;
+}
+
+.separator {
+  margin: 5px 6px;
+  border: 0;
+  border-top: var(--mm-line-control) dotted var(--mm-guide);
+}

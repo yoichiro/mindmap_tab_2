@@ -35,6 +35,9 @@ describe('tokens', () => {
       radiusField: 12,
       radiusItem: 10,
       radiusNode: 10,
+      radiusPill: 999,
+      ringFocus: 4,
+      lineDot: 1.5,
     });
   });
 

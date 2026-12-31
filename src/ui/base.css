@@ -1,0 +1,34 @@
+@import '@fontsource/zen-maru-gothic/500.css';
+@import '@fontsource/zen-maru-gothic/700.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+html,
+body,
+#root,
+button,
+input,
+textarea {
+  font-family: var(--mm-font);
+  font-weight: 500;
+}
+
+body {
+  color: var(--mm-ink);
+  background: var(--mm-bg);
+}
+
+:focus-visible {
+  outline: var(--mm-ring-focus) solid var(--mm-focus);
+}
