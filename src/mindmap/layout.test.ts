@@ -210,6 +210,39 @@ describe('layoutMindmap', () => {
     ];
     expect(numbers.every(Number.isFinite)).toBe(true);
   });
+
+  it('stacks nested siblings by their leaf counts', () => {
+    const l = layoutMindmap(parse('r\n\ta\n\t\tb\n\t\t\tb1\n\t\t\tb2\n\t\tc')!, m, {
+      ...s,
+      wingMode: 'right',
+    });
+    const [b1, b2, c] = ['b1', 'b2', 'c'].map(t => byText(l, t));
+    expect([b2.y - b1.y, c.y - b2.y]).toEqual([44, 44]);
+    expectSeparatedAndContained(l);
+  });
+
+  it('scales widths and gaps, rounding box sizes, at 14px', () => {
+    const l = layoutMindmap(parse('r\n\ta')!, m, { ...s, fontSize: 14, wingMode: 'right' });
+    const [r, a] = ['r', 'a'].map(t => byText(l, t));
+    expect(r.fontSize).toBeCloseTo((14.5 * 14) / 13);
+    expect(r.width).toBeCloseTo((14.5 * 14) / 13 + 37);
+    expect(r.height).toBe(41);
+    expect(a.width).toBeCloseTo(14 + 26);
+    expect(a.height).toBe(30);
+    expect(a.x - (r.x + r.width)).toBeCloseTo(28);
+  });
+
+  it('centres a shorter left side', () => {
+    const l = layoutMindmap(parse('r\n\ta\n\tb\n\t\tb1\n\t\tb2\n\t\tb3')!, m, s);
+    const [r, a] = ['r', 'a'].map(t => byText(l, t));
+    expect(a.side).toBe('left');
+    expect(a.y + a.height / 2).toBe(r.y + r.height / 2);
+  });
+
+  it('reports segment widths', () => {
+    const l = layoutMindmap(parse('r\n\tbuy **milk**')!, m, s);
+    expect(byText(l, 'buy milk').segments.map(g => g.width)).toEqual([52, 52]);
+  });
 });
 
 describe('safeHref', () => {
