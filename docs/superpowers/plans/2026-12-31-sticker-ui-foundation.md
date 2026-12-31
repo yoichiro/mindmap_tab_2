@@ -816,7 +816,7 @@ export interface AppViewProps {
 export function AppView(props: AppViewProps): JSX.Element;
 ```
 
-- [ ] **Step 1: 失敗するテストを書く**（`renderToStaticMarkup`。`state(...actions)` は `initialState` から `reduce` で作る）
+- [x] **Step 1: 失敗するテストを書く**（`renderToStaticMarkup`。`state(...actions)` は `initialState` から `reduce` で作る）
 
 ```tsx
 it('always shows the frame: title, both menus and the status line', () => {
@@ -867,7 +867,7 @@ it('login dialog shows the error and the busy label', () => {
 });
 ```
 
-- [ ] **Step 2: 失敗を確認 → `AppView` を実装**
+- [x] **Step 2: 失敗を確認 → `AppView` を実装**
 
 決めごと:
 - 画面は表示領域いっぱいの縦 3 段（ヘッダー / 本体 / ステータスバー）。ページ全体はスクロールさせない。
@@ -879,7 +879,7 @@ it('login dialog shows the error and the busy label', () => {
 - ログインのダイアログ: `Dialog`（`open = login.open`、`dismissible = !login.busy`）。中は ×、`Face kind="happy"`、`MSG.loginTitle`、`MSG.loginLead`、`<form>` に `TextField`（email / `autoComplete="username"`）と `TextField`（password / `autoComplete="current-password"`）、`login.error` があれば `AlertBanner`、`Button variant="primary" type="submit" block`（`login.busy ? MSG.loginBusy : MSG.loginSubmit`、`busy` の間は入力欄もボタンも disabled）。メールとパスワードの入力値は `AppView` の中の state。ダイアログを開くたびにパスワード欄を空にする。
 - `openId` が変わったら、エディタの `jumpTo(0)` を呼ぶ。
 
-- [ ] **Step 3: `AuthContext` と `App` を書き直す**
+- [x] **Step 3: `AuthContext` と `App` を書き直す**
 
 - `AuthContext`: `loading` 中も `children` を描く（今は描かない）。
 - `App`: `useReducer(reduce, initialState)`。`settings` は起動時に 1 回 `readSettings(window.localStorage)`。
@@ -889,15 +889,15 @@ it('login dialog shows the error and the busy label', () => {
   - `onLogout`: `logout()`。失敗しても画面は変えず `console.error`。
 - `main.tsx`: MUI を外し、`base.css` を読み、`applyTokens(document.documentElement)` の後に `<App />` を描く。
 
-- [ ] **Step 4: 古いものを消す** — 上の Delete の 5 ファイルを削除。`npm uninstall @mui/material @mui/icons-material @emotion/react @emotion/styled jquery jcanvas @types/jquery`。`src/app/index.html` から Google Fonts の `<link>` 4 行を消し、`<link rel="stylesheet" href="app.css" />` を足す。`grep -rn "@mui\|@emotion\|jquery\|jcanvas" src package.json` が何も返さないこと。
+- [x] **Step 4: 古いものを消す** — 上の Delete の 5 ファイルを削除。`npm uninstall @mui/material @mui/icons-material @emotion/react @emotion/styled jquery jcanvas @types/jquery`。`src/app/index.html` から Google Fonts の `<link>` 4 行を消し、`<link rel="stylesheet" href="app.css" />` を足す。`grep -rn "@mui\|@emotion\|jquery\|jcanvas" src package.json` が何も返さないこと。
 
-- [ ] **Step 5: 確認ページに全状態を追加** — `AppView` を、固定の高さの枠の中に、次の state で並べる: 確認中 / 未ログイン（空）/ 未ログインで本文あり / ログイン中で読み込み中 / 一覧あり（4 件、1 つ開いている）/ 一覧 0 件 / 読み込み失敗 / ログインのダイアログ / ダイアログのエラー / ダイアログの送信中。コールバックは確認ページ内の `useReducer` につなぎ、メニューから開く・閉じるが実際に動くようにする。
+- [x] **Step 5: 確認ページに全状態を追加** — `AppView` を、固定の高さの枠の中に、次の state で並べる: 確認中 / 未ログイン（空）/ 未ログインで本文あり / ログイン中で読み込み中 / 一覧あり（4 件、1 つ開いている）/ 一覧 0 件 / 読み込み失敗 / ログインのダイアログ / ダイアログのエラー / ダイアログの送信中。コールバックは確認ページ内の `useReducer` につなぎ、メニューから開く・閉じるが実際に動くようにする。
 
-- [ ] **Step 6: 目と手で確認**（`npm run ui`、Playwright）— モックアップ `shell-b-v2.html` の 1〜6 番と見比べる。キーボードだけで `History` を開いて選ぶ → エディタの中身が替わりカーソルが先頭、`Session` → `ログイン…` → ダイアログ → Esc。
+- [x] **Step 6: 目と手で確認**（`npm run ui`、Playwright）— モックアップ `shell-b-v2.html` の 1〜6 番と見比べる。キーボードだけで `History` を開いて選ぶ → エディタの中身が替わりカーソルが先頭、`Session` → `ログイン…` → ダイアログ → Esc。
 
-- [ ] **Step 7: ビルドを確認** — `npm run build` が成功し、`dist/app/` に `index.html`・`app.js`・`app.css` があり、`dist/assets/` に `.woff2` があること。`grep -c "mui\|jquery" dist/app/app.js` が 0。
+- [x] **Step 7: ビルドを確認** — `npm run build` が成功し、`dist/app/` に `index.html`・`app.js`・`app.css` があり、`dist/assets/` に `.woff2` があること。`grep -c "mui\|jquery" dist/app/app.js` が 0。
 
-- [ ] **Step 8: チェックポイント**
+- [x] **Step 8: チェックポイント**
 
 ---
 
