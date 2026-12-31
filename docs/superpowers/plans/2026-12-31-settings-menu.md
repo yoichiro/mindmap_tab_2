@@ -209,7 +209,7 @@ git commit -m "Add one-shot startup auto-open of the last mindmap to app state"
 | `settingsHide` | `Hide` |
 | `settingsSaveFailed` | `Could not save settings` |
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/messages.test.ts`, `src/app/AppView.test.tsx`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/messages.test.ts`, `src/app/AppView.test.tsx`）**
 
 `messages.test.ts`: 上の 14 キーと文言を検証。
 
@@ -222,12 +222,12 @@ git commit -m "Add one-shot startup auto-open of the last mindmap to app state"
 - `DEFAULT_SETTINGS` のとき `aria-checked="true"` なのは順に `14`, `Both`, `Off`（Line Color）, `Show`, `Off`（Open Last）の 5 つだけ。
 - `{ fontSize: 36, wingMode: 'right', lineColorMode: true, filterStrikeThrough: true, showLastMindmap: true }` のとき `aria-checked="true"` なのは `36`, `Right Only`, `On`（Line Color）, `Hide`, `On`（Open Last）の 5 つだけ。
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/messages.test.ts src/app/AppView.test.tsx`
 Expected: FAIL
 
-- [ ] **Step 3: 実装する**
+- [x] **Step 3: 実装する**
 
 1. `src/app/messages.ts`: 14 キーを追加。
 2. `src/app/AppView.tsx`:
@@ -247,7 +247,7 @@ Expected: FAIL
    - Layout of `src/` の `settings/` を「reads and writes user settings in `localStorage`」に。
    - 「Existing user data」に 1 行追加: 設定は `localStorage` に v2 のキーと文字列形式で保存される（`fontSize`, `wingMode`, `lineColorMode`, `filterStrikeThrough`, `showLastMindmapMode`, `lastLoaded` = 最後に開いたマインドマップの `created`）。
 
-- [ ] **Step 4: 最終チェックポイントを実行する**
+- [x] **Step 4: 最終チェックポイントを実行する**
 
 Run:
 ```bash
@@ -255,7 +255,7 @@ npm test && npm run type-check && npm run lint && npm run build
 ```
 Expected: 全テスト PASS、type-check / lint / build すべてエラー 0、新しい警告無し。
 
-- [ ] **Step 5: ブラウザで確認する**
+- [x] **Step 5: ブラウザで確認する**
 
 - プレビューページ（`npm run ui`）: `Settings` の 5 グループを選ぶと図が即座に変わること（フォントサイズ、ウィング、線の色、取り消し線の表示/非表示）。選んだ項目に選択印が移ること。
 - ビルドした `dist/`（`manifest.json` と同じ CSP ヘッダを付けて HTTP 配信、未ログイン）:
@@ -265,7 +265,7 @@ Expected: 全テスト PASS、type-check / lint / build すべてエラー 0、�
   - On のまま、新規マップを書いて保存 → 再読み込みでその新規マップが開くこと。
 - 起動したサーバーは止める。ブラウザ確認ができない場合は、できなかったと明記して報告する。
 
-- [ ] **Step 6: コミットする**
+- [x] **Step 6: コミットする**
 
 ```bash
 git add src/app/messages.ts src/app/messages.test.ts src/app/AppView.tsx src/app/AppView.test.tsx src/app/App.tsx src/dev/AppSamples.tsx CLAUDE.md
