@@ -2,7 +2,7 @@ import { isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { layoutMindmap, type LayoutSettings, type MeasureText } from './layout';
-import { MindmapSvg, type MindmapSvgProps } from './MindmapSvg';
+import { baselineOffset, MindmapSvg, type MindmapSvgProps } from './MindmapSvg';
 import { parse } from './parser';
 
 const measure: MeasureText = (text, size) => text.length * size;
@@ -213,7 +213,7 @@ describe('MindmapSvg text', () => {
       expect(texts[i + 1].props).toMatchObject({
         x: node.x + segment.x,
         y: node.y + node.height / 2,
-        dominantBaseline: 'central',
+        dy: baselineOffset(14),
         fontFamily: "'Zen Maru Gothic', 'Yu Gothic UI', 'Meiryo', sans-serif",
         fontSize: 14,
         fontWeight: 500,
@@ -312,5 +312,25 @@ describe('MindmapSvg clicks', () => {
   it('does not fail on a click without a handler', () => {
     const { boxes } = draw('r');
     expect(() => boxes[0].props.onClick()).not.toThrow();
+  });
+});
+
+describe('text baseline', () => {
+  // dominant-baseline="central" makes Chromium draw underlines above lang="ja" text.
+  it('never uses dominant-baseline', () => {
+    expect(svg('r\n\t[x](https://example.com)')).not.toContain('dominant-baseline');
+  });
+
+  it('offsets the alphabetic baseline by a share of the font size', () => {
+    expect(baselineOffset(10)).toBeCloseTo(4.4);
+    expect(baselineOffset(24)).toBeCloseTo(10.56);
+  });
+
+  it.each([10, 14, 24])('moves every text of a %ipx map down from the middle', fontSize => {
+    const { texts } = draw('r\n\ta **b**', fontSize);
+    expect(texts).toHaveLength(3);
+    texts.forEach(text => {
+      expect(text.props.dy).toBeCloseTo(baselineOffset(text.props.fontSize as number));
+    });
   });
 });

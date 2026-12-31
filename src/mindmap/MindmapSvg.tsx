@@ -22,6 +22,15 @@ const MARKER_RADIUS = 4;
 /** How far above the vertical middle of the node the marker starts. */
 const MARKER_RISE = 1;
 
+/**
+ * Distance from the middle of a line of text down to its alphabetic baseline, as
+ * a share of the font size. dominant-baseline="central" would do this, but makes
+ * Chromium draw underlines above the text when the page is lang="ja".
+ */
+const BASELINE_SHIFT = 0.44;
+
+export const baselineOffset = (fontSizePx: number): number => fontSizePx * BASELINE_SHIFT;
+
 const branchColor = (branch: number) => BRANCH_COLORS[branch % BRANCH_COLORS.length];
 
 function linkPath({ x1, y1, x2, y2 }: LaidOutLink): string {
@@ -73,7 +82,7 @@ function drawNode(node: LaidOutNode, onNodeClick: MindmapSvgProps['onNodeClick']
           <text
             x={node.x + segment.x}
             y={middle}
-            dominantBaseline="central"
+            dy={baselineOffset(node.fontSize)}
             fontFamily={FONT_FAMILY}
             fontSize={node.fontSize}
             fontWeight={center || segment.bold ? 700 : 500}
