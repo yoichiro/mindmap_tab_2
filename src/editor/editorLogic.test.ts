@@ -4,6 +4,7 @@ import {
   columnX,
   keyAction,
   KeyInput,
+  revealCaret,
   revealScroll,
   selectionInsertion,
   toTextareaOffset,
@@ -107,6 +108,37 @@ describe('columnX', () => {
     expect(columnX('a\t', measure, 40)).toBe(40);
     expect(columnX('abcd\tb', measure, 40)).toBe(90);
   });
+});
+
+describe('revealCaret', () => {
+  // Line n spans 10 + 25n to 35 + 25n in the content.
+  const view = { scrollTop: 100, scrollLeft: 300, width: 400, height: 300 };
+  const caret = { line: 8, x: 500 };
+
+  it('leaves the view alone when the caret is visible, however close to an edge', () => {
+    expect(revealCaret(caret, view)).toEqual({ scrollTop: 100, scrollLeft: 300 });
+    expect(revealCaret({ line: 8, x: 300 }, view).scrollLeft).toBe(300);
+    expect(revealCaret({ line: 8, x: 698 }, view).scrollLeft).toBe(300);
+    expect(revealCaret({ line: 14, x: 500 }, view).scrollTop).toBe(100);
+    expect(revealCaret(caret, { ...view, scrollTop: 210 }).scrollTop).toBe(210);
+  });
+
+  it('scrolls down to a line below the view, keeping the bottom padding', () =>
+    expect(revealCaret({ line: 15, x: 500 }, view).scrollTop).toBe(120));
+
+  it('scrolls up to a line above the view, keeping the top padding', () =>
+    expect(revealCaret({ line: 2, x: 500 }, view).scrollTop).toBe(50));
+
+  it('returns to the line start when the caret left of the view fits from there', () =>
+    expect(revealCaret({ line: 8, x: 15 }, view).scrollLeft).toBe(0));
+
+  it('puts a caret beyond the right edge just inside it', () => {
+    expect(revealCaret({ line: 8, x: 699 }, view).scrollLeft).toBe(319);
+    expect(revealCaret({ line: 8, x: 1000 }, { ...view, scrollLeft: 0 }).scrollLeft).toBe(620);
+  });
+
+  it('leaves the view alone when there is no single caret to follow', () =>
+    expect(revealCaret(null, view)).toEqual({ scrollTop: 100, scrollLeft: 300 }));
 });
 
 describe('revealScroll', () => {

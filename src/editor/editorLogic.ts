@@ -79,3 +79,44 @@ export function revealScroll(start: number, size: number, scroll: number, view: 
   }
   return start + size > scroll + view ? start + size - view : scroll;
 }
+
+// Must match the line height and top padding in Editor.module.css.
+export const LINE_HEIGHT = 25;
+export const PADDING_TOP = 10;
+// Room kept beside a caret that had to be scrolled to.
+const REVEAL_MARGIN = 20;
+const CARET_WIDTH = 2;
+
+export interface Scroll {
+  scrollTop: number;
+  scrollLeft: number;
+}
+
+export interface Viewport extends Scroll {
+  width: number;
+  height: number;
+}
+
+/**
+ * The scroll position that shows the caret, unchanged on each axis where it is already visible.
+ * A null caret (a range stays selected) keeps the view as it is.
+ */
+export function revealCaret(caret: { line: number; x: number } | null, view: Viewport): Scroll {
+  const { scrollTop, scrollLeft, width, height } = view;
+  if (!caret) {
+    return { scrollTop, scrollLeft };
+  }
+  const top = caret.line * LINE_HEIGHT;
+  const seenVertically =
+    top + PADDING_TOP >= scrollTop && top + PADDING_TOP + LINE_HEIGHT <= scrollTop + height;
+  const seenHorizontally = caret.x >= scrollLeft && caret.x + CARET_WIDTH <= scrollLeft + width;
+  return {
+    scrollTop: seenVertically
+      ? scrollTop
+      : revealScroll(top, LINE_HEIGHT + 2 * PADDING_TOP, scrollTop, height),
+    // Measured from the left edge, so the line start shows whenever the caret fits beside it.
+    scrollLeft: seenHorizontally
+      ? scrollLeft
+      : revealScroll(Math.max(0, caret.x - REVEAL_MARGIN), 2 * REVEAL_MARGIN, 0, width),
+  };
+}

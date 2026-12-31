@@ -14,10 +14,13 @@ import {
   changesText,
   columnX,
   keyAction,
-  revealScroll,
+  LINE_HEIGHT,
+  PADDING_TOP,
+  revealCaret,
   selectionInsertion,
   toTextareaOffset,
   toTextareaText,
+  type Scroll,
 } from './editorLogic';
 import {
   lineIndentLevels,
@@ -44,12 +47,6 @@ export interface EditorProps {
   ariaLabel: string;
 }
 
-// Must match the line height and top padding in Editor.module.css.
-const LINE_HEIGHT = 25;
-const PADDING_TOP = 10;
-// Room kept around the caret when jumping to a position.
-const REVEAL_MARGIN = 20;
-
 const OPERATIONS = {
   tab: tabReplacement,
   outdent: outdentReplacement,
@@ -68,6 +65,26 @@ function textMeasurer(element: HTMLTextAreaElement) {
     context.font = font;
   }
   return { font, measure: (text: string) => context?.measureText(text).width ?? 0 };
+}
+
+/** Where the caret is in the text, or null while a range is selected. */
+function caretPosition(input: HTMLTextAreaElement) {
+  const { value, selectionStart, selectionEnd } = input;
+  if (selectionStart !== selectionEnd) {
+    return null;
+  }
+  const lines = value.slice(0, selectionStart).split('\n');
+  const { measure } = textMeasurer(input);
+  const x = columnX(lines[lines.length - 1], measure, measure('    '));
+  return { line: lines.length - 1, x };
+}
+
+/** Scrolls the textarea from the given position so that its caret shows. */
+function showCaret(input: HTMLTextAreaElement, from: Scroll) {
+  const view = { ...from, width: input.clientWidth, height: input.clientHeight };
+  const { scrollTop, scrollLeft } = revealCaret(caretPosition(input), view);
+  input.scrollTop = scrollTop;
+  input.scrollLeft = scrollLeft;
 }
 
 export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
@@ -153,6 +170,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
         return;
       }
       input.focus();
+      const before = { scrollTop: input.scrollTop, scrollLeft: input.scrollLeft };
       input.setSelectionRange(from, to);
       // insertText with an empty string does nothing, so removing needs its own command.
       const done = insert
@@ -163,6 +181,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
         onChange(input.value);
       }
       input.setSelectionRange(selectionStart, selectionEnd);
+      // A command does not follow the caret the way a native key press does.
+      showCaret(input, before);
       sync();
     },
     [onChange, sync]
@@ -181,22 +201,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
         input.focus({ preventScroll: true });
         input.setSelectionRange(offset, offset);
 
-        const lines = input.value.slice(0, offset).split('\n');
-        const { measure } = textMeasurer(input);
-        const x = columnX(lines[lines.length - 1], measure, measure('    '));
-        input.scrollTop = revealScroll(
-          (lines.length - 1) * LINE_HEIGHT,
-          LINE_HEIGHT + 2 * PADDING_TOP,
-          input.scrollTop,
-          input.clientHeight
-        );
-        // Measured from the left edge, so the line start stays visible whenever the caret fits.
-        input.scrollLeft = revealScroll(
-          Math.max(0, x - REVEAL_MARGIN),
-          2 * REVEAL_MARGIN,
-          0,
-          input.clientWidth
-        );
+        // Starting from the left edge keeps the line start visible whenever the caret fits.
+        showCaret(input, { scrollTop: input.scrollTop, scrollLeft: 0 });
         sync();
       },
       getSelectedText() {
