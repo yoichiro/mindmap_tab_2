@@ -398,7 +398,7 @@ export interface MindmapStore { list(): Promise<Mindmap[]> }  // save / remove /
 export class FirestoreMindmapStore implements MindmapStore { constructor(db: Firestore, userId: string); list(): Promise<Mindmap[]> }
 ```
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 ```ts
 // settings.test.ts — fake storage: (map) => ({ getItem: k => map[k] ?? null })
@@ -435,11 +435,11 @@ it('names a mindmap by its first line', () => {
 });
 ```
 
-- [ ] **Step 2: 失敗を確認 → 実装**
+- [x] **Step 2: 失敗を確認 → 実装**
 
 `lineColorMode` / `filterStrikeThrough` は文字列が厳密に `'true'` / `'false'` のときだけ採用。`FirestoreMindmapStore.list()` は `getDocsFromServer(collection(db, 'users', userId, 'mindmaps'))` を呼び（`orderBy` は付けない。オフラインで例外にするため `getDocs` ではなく `getDocsFromServer`）、各ドキュメントを `toMindmap` に通す。例外は捕まえずにそのまま投げる。`firestoreStore.ts` は Firestore を呼ぶだけなので単体テストは書かず、Task 11 の実機確認（オフラインで失敗の帯）で確かめる。
 
-- [ ] **Step 3: チェックポイント**
+- [x] **Step 3: チェックポイント**
 
 ---
 
