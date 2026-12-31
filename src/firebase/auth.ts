@@ -2,6 +2,7 @@
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   onAuthStateChanged,
 } from 'firebase/auth/web-extension';
@@ -17,6 +18,10 @@ export const signInWithEmail = async (email: string, password: string): Promise<
 export const signUpWithEmail = async (email: string, password: string): Promise<User> => {
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
   return userCredential.user;
+};
+
+export const sendPasswordReset = async (email: string): Promise<void> => {
+  await sendPasswordResetEmail(auth, email);
 };
 
 // Sign out
