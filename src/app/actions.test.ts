@@ -74,7 +74,6 @@ describe('submitLogin', () => {
   });
 });
 
-
 describe('createAutoSaver', () => {
   beforeEach(() => {
     vi.useFakeTimers();

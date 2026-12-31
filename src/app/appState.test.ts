@@ -160,6 +160,21 @@ describe('loading the list', () => {
     });
   });
 
+  it('accepts listLoaded and listFailed while signed out', () => {
+    const ok = run(signedOut, started, loaded);
+    expect(ok).toMatchObject({
+      auth: { kind: 'signedOut' },
+      list: { kind: 'loaded', items: [items[1], items[0]] },
+      status: { text: MSG.loaded(2), busy: false },
+    });
+    const failed = run(signedOut, started, { type: 'listFailed', token: 1 });
+    expect(failed).toMatchObject({
+      auth: { kind: 'signedOut' },
+      list: { kind: 'failed' },
+      status: { text: MSG.loadFailed, busy: false },
+    });
+  });
+
   it('ignores results carrying an old token', () => {
     const s = run(signedIn, started, started);
     expectIgnored(s, loaded);
@@ -363,7 +378,6 @@ describe('login dialog', () => {
   });
 });
 
-
 describe('creating, saving, and deleting mindmaps', () => {
   it('resets openId and content on mindmapNewCreated', () => {
     const s = run(signedIn, started, loaded, openA, { type: 'mindmapNewCreated' });
@@ -422,9 +436,15 @@ describe('creating, saving, and deleting mindmaps', () => {
   it('manages delete dialog open, close, submit, succeed, and fail', () => {
     // Cannot open when openId is null
     expectIgnored(run(signedIn, started, loaded), { type: 'deleteOpened' });
+    // Ignores delete dialog actions while closed
+    const withOpenMap = run(signedIn, started, loaded, openA);
+    expectIgnored(withOpenMap, { type: 'deleteClosed' });
+    expectIgnored(withOpenMap, { type: 'deleteSubmitted' });
+    expectIgnored(withOpenMap, { type: 'deleteFailed', message: 'err' });
 
-    const opened = run(signedIn, started, loaded, openA, { type: 'deleteOpened' });
+    const opened = reduce(withOpenMap, { type: 'deleteOpened' });
     expect(opened.deleteDialog).toEqual({ open: true, busy: false, error: null });
+    expectIgnored(opened, { type: 'deleteOpened' });
 
     // Close when not busy
     expect(reduce(opened, { type: 'deleteClosed' }).deleteDialog.open).toBe(false);
@@ -451,7 +471,7 @@ describe('creating, saving, and deleting mindmaps', () => {
     }
   });
 
-  it('resets deleteDialog and saving on signOut', () => {
+  it('resets deleteDialog and saving on signOut and on signedOut -> signedIn', () => {
     const s = run(
       signedIn,
       started,
@@ -463,5 +483,17 @@ describe('creating, saving, and deleting mindmaps', () => {
     );
     expect(s.saving).toBe(false);
     expect(s.deleteDialog).toEqual({ open: false, busy: false, error: null });
+
+    const s2 = run(
+      signedOut,
+      started,
+      loaded,
+      openA,
+      { type: 'saveStarted' },
+      { type: 'deleteOpened' },
+      signedIn
+    );
+    expect(s2.saving).toBe(false);
+    expect(s2.deleteDialog).toEqual({ open: false, busy: false, error: null });
   });
 });

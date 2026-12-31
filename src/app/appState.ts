@@ -236,6 +236,7 @@ export function reduce(state: AppState, action: AppAction): AppState {
       };
     }
     case 'deleteFailed':
+      if (!state.deleteDialog.open) return state;
       return {
         ...state,
         deleteDialog: { open: true, busy: false, error: action.message },

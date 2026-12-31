@@ -44,7 +44,6 @@ export async function submitLogin(
   }
 }
 
-
 export const DEFAULT_SAVE_DELAY_MS = 800;
 
 export interface AutoSaver {
