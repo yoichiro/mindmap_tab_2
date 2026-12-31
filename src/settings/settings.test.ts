@@ -1,5 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, FONT_SIZES, readSettings } from './settings';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  applySetting,
+  DEFAULT_SETTINGS,
+  FONT_SIZES,
+  lazyStorage,
+  pickStartupMindmap,
+  readLastLoaded,
+  readSettings,
+  SETTING_KEYS,
+  writeLastLoaded,
+  writeSetting,
+} from './settings';
 
 const fake = (map: Record<string, string>): Pick<Storage, 'getItem'> => ({
   getItem: k => map[k] ?? null,
@@ -24,6 +35,7 @@ describe('readSettings', () => {
       wingMode: 'left',
       lineColorMode: true,
       filterStrikeThrough: true,
+      showLastMindmap: false,
     }));
 
   it('falls back per key on broken or out-of-range values', () =>
@@ -55,6 +67,7 @@ describe('readSettings', () => {
       wingMode: 'right',
       lineColorMode: true,
       filterStrikeThrough: true,
+      showLastMindmap: true,
     }));
 
   it('has the documented defaults and font sizes', () => {
@@ -63,6 +76,7 @@ describe('readSettings', () => {
       wingMode: 'both',
       lineColorMode: false,
       filterStrikeThrough: false,
+      showLastMindmap: false,
     });
     expect([...FONT_SIZES]).toEqual([10, 12, 14, 16, 18, 24, 36]);
   });
@@ -108,4 +122,156 @@ describe('readSettings', () => {
       }
     }
   );
+});
+
+const memory = () => {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+  };
+};
+
+const denied = (): never => {
+  throw new Error('denied');
+};
+
+describe('showLastMindmap', () => {
+  it('is read from the showLastMindmapMode key', () =>
+    expect(readSettings(fake({ showLastMindmapMode: 'true' })).showLastMindmap).toBe(true));
+
+  it.each<Record<string, string>>([
+    { showLastMindmapMode: 'false' },
+    { showLastMindmapMode: '1' },
+    { showLastMindmap: 'true' },
+    {},
+  ])('stays off for %j', map => expect(readSettings(fake(map)).showLastMindmap).toBe(false));
+
+  it('maps every setting to its storage key', () =>
+    expect(SETTING_KEYS).toEqual({
+      fontSize: 'fontSize',
+      wingMode: 'wingMode',
+      lineColorMode: 'lineColorMode',
+      filterStrikeThrough: 'filterStrikeThrough',
+      showLastMindmap: 'showLastMindmapMode',
+    }));
+});
+
+describe('writeSetting', () => {
+  it.each([
+    ['fontSize', 24, 'fontSize', '24'],
+    ['wingMode', 'left', 'wingMode', 'left'],
+    ['lineColorMode', true, 'lineColorMode', 'true'],
+    ['filterStrikeThrough', false, 'filterStrikeThrough', 'false'],
+    ['showLastMindmap', true, 'showLastMindmapMode', 'true'],
+  ] as const)('writes %s = %s', (key, value, storageKey, raw) => {
+    const setItem = vi.fn();
+    expect(writeSetting({ setItem }, key, value)).toBe(true);
+    expect(setItem.mock.calls).toEqual([[storageKey, raw]]);
+  });
+
+  it('returns false when storage throws', () =>
+    expect(writeSetting({ setItem: denied }, 'fontSize', 18)).toBe(false));
+
+  it('round-trips through readSettings', () => {
+    const storage = memory();
+    writeSetting(storage, 'fontSize', 36);
+    writeSetting(storage, 'wingMode', 'right');
+    writeSetting(storage, 'lineColorMode', true);
+    writeSetting(storage, 'filterStrikeThrough', true);
+    writeSetting(storage, 'showLastMindmap', true);
+    expect(readSettings(storage)).toEqual({
+      fontSize: 36,
+      wingMode: 'right',
+      lineColorMode: true,
+      filterStrikeThrough: true,
+      showLastMindmap: true,
+    });
+  });
+});
+
+describe('applySetting', () => {
+  it('returns the same object when the value is unchanged', () =>
+    expect(applySetting(DEFAULT_SETTINGS, 'fontSize', 14)).toBe(DEFAULT_SETTINGS));
+
+  it('returns a new object without touching the original', () => {
+    const before = { ...DEFAULT_SETTINGS };
+    const next = applySetting(before, 'fontSize', 18);
+    expect(next).not.toBe(before);
+    expect(next).toEqual({ ...DEFAULT_SETTINGS, fontSize: 18 });
+    expect(before).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe('readLastLoaded', () => {
+  it('reads the lastLoaded key', () =>
+    expect(readLastLoaded(fake({ lastLoaded: '1700000000000' }))).toBe(1700000000000));
+
+  it.each(['', 'abc', '0', '-5', 'Infinity', 'NaN'])('returns null for %j', raw =>
+    expect(readLastLoaded(fake({ lastLoaded: raw }))).toBeNull()
+  );
+
+  it('returns null when unset or when storage throws', () => {
+    expect(readLastLoaded(fake({}))).toBeNull();
+    expect(readLastLoaded({ getItem: denied })).toBeNull();
+  });
+});
+
+describe('writeLastLoaded', () => {
+  it('writes the creation time', () => {
+    const setItem = vi.fn();
+    writeLastLoaded({ setItem }, 1700000000000);
+    expect(setItem.mock.calls).toEqual([['lastLoaded', '1700000000000']]);
+  });
+
+  it.each([0, -1, NaN])('does not write %s', created => {
+    const setItem = vi.fn();
+    writeLastLoaded({ setItem }, created);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it('swallows storage errors', () =>
+    expect(() => writeLastLoaded({ setItem: denied }, 5)).not.toThrow());
+});
+
+describe('pickStartupMindmap', () => {
+  const item = (id: string, created: number) => ({ id, content: '', created, updated: 0 });
+  const items = [item('a', 10), item('b', 20)];
+
+  it('picks the mindmap created at lastLoaded', () =>
+    expect(pickStartupMindmap(items, 20, true)).toBe('b'));
+
+  it('picks nothing when disabled, unset, unmatched or empty', () => {
+    expect(pickStartupMindmap(items, 20, false)).toBeNull();
+    expect(pickStartupMindmap(items, null, true)).toBeNull();
+    expect(pickStartupMindmap(items, 30, true)).toBeNull();
+    expect(pickStartupMindmap([], 20, true)).toBeNull();
+  });
+
+  it('picks the first of several matches', () =>
+    expect(pickStartupMindmap([item('a', 20), item('b', 20)], 20, true)).toBe('a'));
+});
+
+describe('lazyStorage', () => {
+  it('does not resolve until used', () => {
+    const resolve = vi.fn(denied);
+    lazyStorage(resolve);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it('lets the readers and writers absorb a throwing resolve', () => {
+    const storage = lazyStorage(denied);
+    expect(readSettings(storage)).toEqual(DEFAULT_SETTINGS);
+    expect(readLastLoaded(storage)).toBeNull();
+    expect(writeSetting(storage, 'fontSize', 18)).toBe(false);
+    expect(() => writeLastLoaded(storage, 5)).not.toThrow();
+  });
+
+  it('delegates to the resolved storage', () => {
+    const real = memory();
+    const storage = lazyStorage(() => real as unknown as Storage);
+    storage.setItem('k', 'v');
+    expect(real.getItem('k')).toBe('v');
+    expect(storage.getItem('k')).toBe('v');
+  });
 });
