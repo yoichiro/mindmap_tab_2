@@ -116,6 +116,30 @@ function MapSamples() {
   );
 }
 
+const OTHER_LARGE = LARGE.replace('大きい図', 'もうひとつの大きい図');
+
+/** Two large maps that can be switched and edited, to watch where the view goes. */
+function CenteringSample() {
+  const [sources, setSources] = useState({ first: LARGE, second: OTHER_LARGE });
+  const [key, setKey] = useState<'first' | 'second'>('first');
+
+  return (
+    <figure className={styles.map} data-map="中央表示">
+      <figcaption>中央表示（表示中: {key}）</figcaption>
+      <Button onClick={() => setKey(key === 'first' ? 'second' : 'first')}>図を切り替える</Button>
+      <textarea
+        className={styles.source}
+        aria-label="中央表示の本文"
+        value={sources[key]}
+        onChange={event => setSources({ ...sources, [key]: event.target.value })}
+      />
+      <Card className={styles.mapCard}>
+        <MindmapView source={sources[key]} settings={DEFAULT_SETTINGS} viewKey={key} />
+      </Card>
+    </figure>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -180,6 +204,7 @@ function Preview() {
 
       <Section title="図">
         <MapSamples />
+        <CenteringSample />
       </Section>
 
       <Section title="ボタン">

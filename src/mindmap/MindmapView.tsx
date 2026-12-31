@@ -1,9 +1,17 @@
 // The map frame: parses and lays out the source, draws it, and lets the user drag it around.
-import { useEffect, useState, type MouseEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import { MSG } from '../app/messages';
 import { mindmapName } from '../data/mindmap';
 import type { Settings } from '../settings/settings';
 import { Face } from '../ui/Face';
+import { centerScroll, createCenterer } from './centering';
 import { createPanner, isOnScrollbar } from './drag';
 import { layoutMindmap, type MeasureText } from './layout';
 import { createCanvasMeasurer, watchFonts } from './measure';
@@ -16,6 +24,8 @@ export interface MindmapViewProps {
   settings: Settings;
   onNodeClick?: (position: number) => void;
   measure?: MeasureText;
+  /** Identifies the open mindmap: a new value brings its centre node into view. */
+  viewKey?: string;
 }
 
 /** True when the pointer is on a scrollbar of the frame, which scrolls by itself. */
@@ -34,10 +44,12 @@ function onScrollbar(event: PointerEvent<HTMLDivElement>): boolean {
   });
 }
 
-export function MindmapView({ source, settings, onNodeClick, measure }: MindmapViewProps) {
+export function MindmapView({ source, settings, onNodeClick, measure, viewKey }: MindmapViewProps) {
   const [canvasMeasure, setCanvasMeasure] = useState<MeasureText | null>(null);
-  // Only triggers a new render, which measures again with the loaded fonts.
-  const [, setFontLoads] = useState(0);
+  // A new object for every load, so that the map is measured again with the loaded fonts.
+  const [loadedFonts, setLoadedFonts] = useState<{ source: string } | null>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [centerer] = useState(createCenterer);
   const [panner] = useState(createPanner);
   const [dragging, setDragging] = useState(false);
 
@@ -45,10 +57,29 @@ export function MindmapView({ source, settings, onNodeClick, measure }: MindmapV
     if (!measure) setCanvasMeasure(() => createCanvasMeasurer());
   }, [measure]);
 
-  useEffect(() => watchFonts(source, () => setFontLoads(count => count + 1)), [source]);
+  useEffect(() => watchFonts(source, () => setLoadedFonts({ source })), [source]);
 
   const measurer = measure ?? canvasMeasure;
   const root = measurer ? parse(source, settings) : null;
+  const layout = measurer && root ? layoutMindmap(root, measurer, settings) : null;
+
+  // Runs after every render; the centerer decides whether the view may move.
+  useLayoutEffect(() => {
+    const frame = frameRef.current!;
+    const view = {
+      drawable: layout !== null,
+      viewKey,
+      content: JSON.stringify([source, settings]),
+      fontsReady: loadedFonts?.source === source,
+    };
+    centerer.sync(view, frame, () =>
+      // The centre node is always the first one.
+      centerScroll(layout!.nodes[0], layout!, {
+        width: frame.clientWidth,
+        height: frame.clientHeight,
+      })
+    );
+  });
 
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (onScrollbar(event)) return;
@@ -73,6 +104,7 @@ export function MindmapView({ source, settings, onNodeClick, measure }: MindmapV
 
   return (
     <div
+      ref={frameRef}
       className={dragging ? `${styles.frame} ${styles.dragging}` : styles.frame}
       onPointerDown={pointerDown}
       onPointerMove={pointerMove}
@@ -84,9 +116,9 @@ export function MindmapView({ source, settings, onNodeClick, measure }: MindmapV
     >
       {measurer && (
         <div className={styles.content}>
-          {root ? (
+          {layout ? (
             <MindmapSvg
-              layout={layoutMindmap(root, measurer, settings)}
+              layout={layout}
               title={mindmapName(source)}
               lineColorMode={settings.lineColorMode}
               onNodeClick={onNodeClick}
