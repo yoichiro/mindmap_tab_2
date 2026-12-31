@@ -48,6 +48,7 @@ Real user data already exists, so changes to storage need a migration path.
 ## Manifest V3 constraints
 
 - No remotely hosted code: every library must be bundled. Do not add CDN `<script>` tags.
+- Auth values come from `firebase/auth/web-extension`, never `firebase/auth` (whose entry point bundles remote script loaders); type-only imports from `firebase/auth` are fine.
 - Network hosts must be allowed by `content_security_policy.extension_pages` in `manifest.json`.
 - The CSP has `style-src 'self'; font-src 'self'`: no `<style>` elements or `style` attributes in HTML, and no `data:` fonts (hence `assetsInlineLimit: 0` in `vite.config.ts`).
 - `minimum_chrome_version` is 135 (command invokers). Raise it when a newer feature is used.

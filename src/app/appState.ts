@@ -31,6 +31,7 @@ export interface AppState {
   content: string;
   status: StatusMessage;
   login: LoginState;
+  loginEmail: string; // kept while the dialog is closed, forgotten on sign-out
 }
 
 export type AppAction =
@@ -42,6 +43,7 @@ export type AppAction =
   | { type: 'contentChanged'; content: string }
   | { type: 'loginOpened' }
   | { type: 'loginClosed' }
+  | { type: 'loginEmailChanged'; email: string }
   | { type: 'loginSubmitted' }
   | { type: 'loginFailed'; message: string };
 
@@ -55,6 +57,7 @@ export const initialState: AppState = {
   content: '',
   status: { text: MSG.preparing, busy: true },
   login: closedLogin,
+  loginEmail: '',
 };
 
 const settled = (text: string): StatusMessage => ({ text, busy: false });
@@ -143,6 +146,9 @@ export function reduce(state: AppState, action: AppAction): AppState {
     case 'loginClosed':
       if (!login.open || login.busy) return state;
       return { ...state, login: closedLogin };
+    case 'loginEmailChanged':
+      if (action.email === state.loginEmail) return state;
+      return { ...state, loginEmail: action.email };
     case 'loginSubmitted':
       if (!login.open || login.busy) return state;
       return { ...state, login: { open: true, busy: true, error: null } };

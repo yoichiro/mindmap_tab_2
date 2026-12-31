@@ -28,6 +28,7 @@ export interface AppViewProps {
   onRetry: () => void;
   onLoginRequest: () => void;
   onLoginClose: () => void;
+  onLoginEmailChange: (email: string) => void;
   onLoginSubmit: (email: string, password: string) => void;
   onLogout: () => void;
 }
@@ -155,12 +156,12 @@ export function AppView({
   onRetry,
   onLoginRequest,
   onLoginClose,
+  onLoginEmailChange,
   onLoginSubmit,
   onLogout,
 }: AppViewProps) {
-  const { auth, list, openId, content, status, login } = state;
+  const { auth, list, openId, content, status, login, loginEmail } = state;
   const editor = useRef<EditorHandle>(null);
-  const [email, setEmail] = useState('');
   const [selections, setSelections] = useState(0);
 
   // An effect, because the menu gives the focus to its trigger right after the selection.
@@ -244,8 +245,8 @@ export function AppView({
             <h2 className={styles.loginTitle}>{MSG.loginTitle}</h2>
             <p className={styles.lead}>{MSG.loginLead}</p>
             <LoginForm
-              email={email}
-              onEmailChange={setEmail}
+              email={loginEmail}
+              onEmailChange={onLoginEmailChange}
               busy={login.busy}
               error={login.error}
               onSubmit={onLoginSubmit}

@@ -135,14 +135,6 @@ export default class Node {
       .join('');
   }
 
-  get html() {
-    return this._tokens
-      .map(token => {
-        return token.toHtml();
-      })
-      .join('');
-  }
-
   static root(text: string) {
     return new Node(text, 0);
   }

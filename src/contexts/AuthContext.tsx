@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { onAuthChange } from '../firebase/auth';
 
 interface AuthContextType {

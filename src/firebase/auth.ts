@@ -4,10 +4,8 @@ import {
   createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
-  User,
-  GoogleAuthProvider,
-  signInWithPopup,
-} from 'firebase/auth';
+} from 'firebase/auth/web-extension';
+import type { User } from 'firebase/auth';
 import { auth } from './config';
 
 // Email/Password authentication
@@ -21,13 +19,6 @@ export const signUpWithEmail = async (email: string, password: string): Promise<
   return userCredential.user;
 };
 
-// Google authentication
-export const signInWithGoogle = async (): Promise<User> => {
-  const provider = new GoogleAuthProvider();
-  const userCredential = await signInWithPopup(auth, provider);
-  return userCredential.user;
-};
-
 // Sign out
 export const logout = async (): Promise<void> => {
   await signOut(auth);
@@ -36,9 +27,4 @@ export const logout = async (): Promise<void> => {
 // Auth state observer
 export const onAuthChange = (callback: (user: User | null) => void) => {
   return onAuthStateChanged(auth, callback);
-};
-
-// Get current user
-export const getCurrentUser = (): User | null => {
-  return auth.currentUser;
 };

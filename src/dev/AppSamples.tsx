@@ -121,6 +121,7 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
           onRetry={retry}
           onLoginRequest={() => dispatch({ type: 'loginOpened' })}
           onLoginClose={() => dispatch({ type: 'loginClosed' })}
+          onLoginEmailChange={email => dispatch({ type: 'loginEmailChanged', email })}
           onLoginSubmit={(email, password) =>
             void submitLogin(
               email,

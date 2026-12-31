@@ -26,6 +26,7 @@ const expectIgnored = (state: AppState, action: AppAction) =>
 describe('start up and session', () => {
   it('starts in the preparing state', () => {
     expect(initialState).toEqual({
+      loginEmail: '',
       auth: { kind: 'pending' },
       list: { kind: 'idle' },
       loadToken: 0,
@@ -250,6 +251,37 @@ describe('opening and editing', () => {
 
   it('ignores a change to the same text', () => {
     expectIgnored(initialState, { type: 'contentChanged', content: '' });
+  });
+});
+
+describe('remembered login email', () => {
+  const typed: AppAction = { type: 'loginEmailChanged', email: 'a@b.c' };
+
+  it('survives a failed attempt and reopening the dialog while signed out', () => {
+    const s = run(
+      signedOut,
+      { type: 'loginOpened' },
+      typed,
+      { type: 'loginSubmitted' },
+      { type: 'loginFailed', message: 'x' },
+      { type: 'loginClosed' },
+      signedOut,
+      { type: 'loginOpened' }
+    );
+    expect(s.loginEmail).toBe('a@b.c');
+  });
+
+  it('survives the first answer of the session check', () => {
+    expect(run(typed, signedOut).loginEmail).toBe('a@b.c');
+  });
+
+  it('is forgotten on sign-out', () => {
+    expect(run(signedOut, typed, signedIn, signedOut).loginEmail).toBe('');
+  });
+
+  it('is forgotten when a different user appears', () => {
+    const s = run(signedOut, typed, signedIn, { type: 'authResolved', email: 'z@b.c' });
+    expect(s.loginEmail).toBe('');
   });
 });
 

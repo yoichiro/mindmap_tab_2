@@ -18,6 +18,7 @@ const view = (appState: AppState) =>
       onRetry={noop}
       onLoginRequest={noop}
       onLoginClose={noop}
+      onLoginEmailChange={noop}
       onLoginSubmit={noop}
       onLogout={noop}
     />
@@ -266,6 +267,11 @@ describe('login dialog', () => {
     const marked = dialog(view(state(signedOut, open))).match(/<[^>]*data-autofocus[^>]*>/g);
     expect(marked).toHaveLength(1);
     expect(marked![0]).toContain('type="email"');
+  });
+
+  it('fills the email field with the remembered address', () => {
+    const typed: AppAction = { type: 'loginEmailChanged', email: 'me@b.c' };
+    expect(dialog(view(state(signedOut, typed, open)))).toContain('value="me@b.c"');
   });
 
   it('leaves validation to the app', () => {

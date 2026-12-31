@@ -1,9 +1,11 @@
 // Firebase configuration
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+// Auth values must come from the web-extension entry point; see imports.test.ts.
+import { getAuth } from 'firebase/auth/web-extension';
+import type { Auth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
-// Firebase config object - これらの値は実際のFirebaseプロジェクトの設定に置き換える必要があります
+// Firebase config object of the mindmap-tab project (public client identifiers)
 const firebaseConfig = {
   apiKey: 'AIzaSyAbjsDMgjpBwLS08BADaLletx2gr1z80-k',
   authDomain: 'mindmap-tab.firebaseapp.com',
@@ -17,10 +19,10 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 // Initialize Firebase Authentication and get a reference to the service
-export const auth = getAuth(app);
+export const auth: Auth = getAuth(app);
 
 // Initialize Firestore and get a reference to the service
-// 'mindmap-tab' データベースに接続します
+// Connect to the named database 'mindmap-tab', not '(default)'
 export const db = getFirestore(app, 'mindmap-tab');
 
 export default app;

@@ -47,6 +47,7 @@ function MainContent() {
       onRetry={() => dispatch({ type: 'listLoadStarted' })}
       onLoginRequest={() => dispatch({ type: 'loginOpened' })}
       onLoginClose={() => dispatch({ type: 'loginClosed' })}
+      onLoginEmailChange={address => dispatch({ type: 'loginEmailChanged', email: address })}
       onLoginSubmit={(address, password) =>
         void submitLogin(address, password, signInWithEmail, dispatch)
       }
