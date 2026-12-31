@@ -56,7 +56,7 @@
   - `export function passwordResetErrorMessage(error: unknown): string`（`src/app/authErrors.ts`）
   - `MSG` の新規 16 キー: `forgotPassword`, `createAccountLink`, `backToSignIn`, `signUpTitle`, `signUpLead`, `confirmPassword`, `signUpSubmit`, `signUpBusy`, `resetTitle`, `resetLead`, `resetSubmit`, `resetBusy`, `resetEmailSent`, `missingEmail`, `passwordTooShort`, `passwordsDoNotMatch`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/authErrors.test.ts`, `src/app/messages.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/authErrors.test.ts`, `src/app/messages.test.ts`）**
 
 `src/app/authErrors.test.ts` に追加（既存 import に `isUserNotFoundError`, `passwordResetErrorMessage`, `signUpErrorMessage` を追加）:
 ```ts
@@ -130,12 +130,12 @@ describe('passwordResetErrorMessage', () => {
       passwordsDoNotMatch: 'Passwords do not match.',
 ```
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/authErrors.test.ts src/app/messages.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: 実装する（`src/firebase/auth.ts`, `src/app/authErrors.ts`, `src/app/messages.ts`）**
+- [x] **Step 3: 実装する（`src/firebase/auth.ts`, `src/app/authErrors.ts`, `src/app/messages.ts`）**
 
 `src/firebase/auth.ts`: `firebase/auth/web-extension` の import に `sendPasswordResetEmail` を追加し、次を export:
 ```ts
@@ -207,12 +207,12 @@ export function passwordResetErrorMessage(error: unknown): string {
 
 `src/app/messages.ts` の末尾（`layoutSaveFailed` の後）に上記 16 キーを追加。
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors、新規警告 0、`src/firebase/imports.test.ts` 通過）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/firebase/auth.ts src/app/authErrors.ts src/app/authErrors.test.ts src/app/messages.ts src/app/messages.test.ts
