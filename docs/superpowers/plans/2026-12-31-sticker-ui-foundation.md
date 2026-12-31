@@ -912,22 +912,22 @@ it('login dialog shows the error and the busy label', () => {
 - Consumes: 完成した `dist/`
 - Produces: Chrome に読み込める拡張機能
 
-- [ ] **Step 1: `manifest.json`**
+- [x] **Step 1: `manifest.json`**
 
 - `permissions` を `["storage"]` に（`tabs` を外す）。`web_accessible_resources` を削除。
 - `minimum_chrome_version` を追加。値は、実際に使った機能が要る最小の版（アンカーポジショニングなら `"125"`、`<dialog closedby>` を使ったなら `"134"`）。
 - CSP を `script-src 'self'; object-src 'self'; connect-src 'self' https://*.googleapis.com; style-src 'self'; font-src 'self';` にする。
 - `description` はそのまま。
 
-- [ ] **Step 2: `'unsafe-inline'` を外せるか確かめる** — Step 6 の実機確認でコンソールに `style-src` の違反が出たら、原因（HTML に書かれた `style` 属性）を直す。どうしても直せないものがあれば `style-src 'self' 'unsafe-inline'` に戻し、理由を `CLAUDE.md` に 1 行書く。
+- [x] **Step 2: `'unsafe-inline'` を外せるか確かめる** — Step 6 の実機確認でコンソールに `style-src` の違反が出たら、原因（HTML に書かれた `style` 属性）を直す。どうしても直せないものがあれば `style-src 'self' 'unsafe-inline'` に戻し、理由を `CLAUDE.md` に 1 行書く。
 
-- [ ] **Step 3: `background.ts`** — `chrome.runtime.onMessage` の処理を丸ごと消す（`onInstalled` と `action.onClicked` は残す）。
+- [x] **Step 3: `background.ts`** — `chrome.runtime.onMessage` の処理を丸ごと消す（`onInstalled` と `action.onClicked` は残す）。
 
-- [ ] **Step 4: フォントのライセンスを同梱** — `vite.config.ts` の `viteStaticCopy` に、`node_modules/@fontsource/zen-maru-gothic/LICENSE` を `dist/licenses/` へ `ZenMaruGothic-OFL.txt` という名前でコピーする設定を足す。`assets/*` のコピー設定は、`assets/` ディレクトリが空でビルドが警告を出すなら外す。
+- [x] **Step 4: フォントのライセンスを同梱** — `vite.config.ts` の `viteStaticCopy` に、`node_modules/@fontsource/zen-maru-gothic/LICENSE` を `dist/licenses/` へ `ZenMaruGothic-OFL.txt` という名前でコピーする設定を足す。`assets/*` のコピー設定は、`assets/` ディレクトリが空でビルドが警告を出すなら外す。
 
-- [ ] **Step 5: アイコン** — `icons/icon.svg`（128×128、黄色 `#FFD84D` の丸、ink `#2D2A32` の輪郭、点の目と弧の口。`Face kind="happy"` と同じ形。背景は透明）を作り、16 / 32 / 48 / 128 px の PNG に書き出して置き換える（Playwright で SVG を開き、背景を透明にして要素のスクリーンショットを撮る、など）。`file icons/*.png` が 4 つとも `PNG image data, N x N` を返すこと。
+- [x] **Step 5: アイコン** — `icons/icon.svg`（128×128、黄色 `#FFD84D` の丸、ink `#2D2A32` の輪郭、点の目と弧の口。`Face kind="happy"` と同じ形。背景は透明）を作り、16 / 32 / 48 / 128 px の PNG に書き出して置き換える（Playwright で SVG を開き、背景を透明にして要素のスクリーンショットを撮る、など）。`file icons/*.png` が 4 つとも `PNG image data, N x N` を返すこと。
 
-- [ ] **Step 6: 実機で確認**（Chrome に `dist/` を読み込む。実ログインは洋一郎さんが行う）
+- [x] **Step 6: 実機で確認**（Chrome に `dist/` を読み込む。実ログインは洋一郎さんが行う）
 
 `npm run build` の後、確認してもらう項目を一覧にして渡す:
 1. 拡張機能が読み込みエラー無しで入り、ツールバーに顔のアイコンが出る。
@@ -942,8 +942,8 @@ it('login dialog shows the error and the busy label', () => {
 
 7 番で帯が出ず「まだマインドマップがありません」になった場合は、`getDocsFromServer` がオフラインで例外を出していないので、`firestoreStore.ts` を調べ直す。
 
-- [ ] **Step 7: 大きさを測って報告** — `du -sh dist` と `du -sh dist/assets`、フォントのファイル数。仕様書の見積もり（約 6.9 MB 増）と比べる。
+- [x] **Step 7: 大きさを測って報告** — `du -sh dist` と `du -sh dist/assets`、フォントのファイル数。仕様書の見積もり（約 6.9 MB 増）と比べる。
 
-- [ ] **Step 8: `CLAUDE.md` を書き直す** — 今の構成に合わせて: コマンド（`npm test`、`npm run ui` を追加）、ディレクトリの役割（`ui` / `mindmap` / `editor` / `data` / `settings` / `app`）、決めごと（色と形は `tokens.ts` だけ、図の SVG は属性で持つ、画面は `AppView` に props で渡し状態の遷移は `appState.ts`、文言は `messages.ts`）、仕様書と計画への参照、将来の機能の足し方は仕様書 10.3 を見ること。「これから大きく変える」の段落は消す。機密ファイルと MV3 の制約の節は残す。
+- [x] **Step 8: `CLAUDE.md` を書き直す** — 今の構成に合わせて: コマンド（`npm test`、`npm run ui` を追加）、ディレクトリの役割（`ui` / `mindmap` / `editor` / `data` / `settings` / `app`）、決めごと（色と形は `tokens.ts` だけ、図の SVG は属性で持つ、画面は `AppView` に props で渡し状態の遷移は `appState.ts`、文言は `messages.ts`）、仕様書と計画への参照、将来の機能の足し方は仕様書 10.3 を見ること。「これから大きく変える」の段落は消す。機密ファイルと MV3 の制約の節は残す。
 
-- [ ] **Step 9: 最後のチェックポイント** — `npm test`、`npm run type-check`、`npm run lint`、`npm run build` がすべてエラー無し。
+- [x] **Step 9: 最後のチェックポイント** — `npm test`、`npm run type-check`、`npm run lint`、`npm run build` がすべてエラー無し。
