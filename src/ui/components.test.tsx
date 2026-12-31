@@ -19,6 +19,16 @@ describe('Button', () => {
     expect(html(<Button type="submit">go</Button>)).toContain('type="submit"');
   });
 
+  it('marks the primary variant', () => {
+    expect(html(<Button variant="primary">go</Button>)).toMatch(/class="[^"]*primary/);
+    expect(html(<Button>go</Button>)).not.toContain('primary');
+  });
+
+  it('marks a block button', () => {
+    expect(html(<Button block>go</Button>)).toMatch(/class="[^"]*block/);
+    expect(html(<Button>go</Button>)).not.toContain('block');
+  });
+
   it('can be disabled', () => {
     expect(html(<Button disabled>go</Button>)).toContain('disabled=""');
     expect(html(<Button>go</Button>)).not.toContain('disabled');
