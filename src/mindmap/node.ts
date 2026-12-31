@@ -38,6 +38,15 @@ export default class Node {
     return this._children;
   }
 
+  get parent(): Node | null {
+    return this._parent;
+  }
+
+  /** The original line with surrounding whitespace removed. */
+  get source(): string {
+    return this._source;
+  }
+
   _parseText(source: string) {
     const tempTokens = this._parseUrl(source);
     tempTokens.forEach(token => {

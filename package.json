@@ -11,7 +11,8 @@
     "lint": "eslint src --ext .ts,.tsx",
     "type-check": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css,html}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,css,html}\""
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,css,html}\"",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.268",
@@ -30,7 +31,8 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.1.6",
     "vite": "^5.0.0",
-    "vite-plugin-static-copy": "^1.0.0"
+    "vite-plugin-static-copy": "^1.0.0",
+    "vitest": "^2.1.9"
   },
   "dependencies": {
     "@emotion/react": "^11.11.0",
