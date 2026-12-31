@@ -927,7 +927,7 @@ it('login dialog shows the error and the busy label', () => {
 
 - [x] **Step 5: アイコン** — `icons/icon.svg`（128×128、黄色 `#FFD84D` の丸、ink `#2D2A32` の輪郭、点の目と弧の口。`Face kind="happy"` と同じ形。背景は透明）を作り、16 / 32 / 48 / 128 px の PNG に書き出して置き換える（Playwright で SVG を開き、背景を透明にして要素のスクリーンショットを撮る、など）。`file icons/*.png` が 4 つとも `PNG image data, N x N` を返すこと。
 
-- [x] **Step 6: 実機で確認**（Chrome に `dist/` を読み込む。実ログインは洋一郎さんが行う）
+- [ ] **Step 6: 実機で確認**（Chrome に `dist/` を読み込む。実ログインは洋一郎さんが行う）
 
 `npm run build` の後、確認してもらう項目を一覧にして渡す:
 1. 拡張機能が読み込みエラー無しで入り、ツールバーに顔のアイコンが出る。
