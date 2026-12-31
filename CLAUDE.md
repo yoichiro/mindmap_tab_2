@@ -35,6 +35,7 @@ npm run format       # prettier --write on src
 - `contexts/`, `firebase/` — authentication and Firebase setup
 - `background/` — service worker: opens the app tab
 - `dev/` — samples for the preview page
+- `scripts/` — one-off Firestore migration script (Node, not part of the extension; it reads the service account key)
 
 ## Existing user data
 
