@@ -121,3 +121,25 @@
 .submit {
   margin-top: 12px;
 }
+
+.deleteTitle {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.deleteBody {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.deleteError {
+  margin-bottom: 14px;
+}
+
+.deleteActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

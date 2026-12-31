@@ -1,17 +1,25 @@
 // The only place that connects Firebase, the state reducer and the view.
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { FirestoreMindmapStore } from '../data/firestoreStore';
+import { ChromeLocalMindmapStore, createMemoryStorageArea } from '../data/chromeLocalStore';
+import { mindmapName } from '../data/mindmap';
+import type { MindmapStore } from '../data/store';
 import { logout, signInWithEmail } from '../firebase/auth';
 import { db } from '../firebase/config';
 import { readSettings } from '../settings/settings';
-import { loadList, submitLogin } from './actions';
+import { createAutoSaver, loadList, submitDelete, submitLogin, type AutoSaver } from './actions';
 import { initialState, reduce } from './appState';
 import { AppView } from './AppView';
 
 const signOut = () => {
   logout().catch(error => console.error('Sign out failed:', error));
 };
+
+const localStorageArea =
+  typeof chrome !== 'undefined' && chrome.storage?.local
+    ? chrome.storage.local
+    : createMemoryStorageArea();
 
 function MainContent() {
   const { currentUser, loading } = useAuth();
@@ -24,26 +32,69 @@ function MainContent() {
   const email = currentUser ? (currentUser.email ?? '') : null;
   const { loadToken } = state;
   const listLoading = state.list.kind === 'loading';
+  const autoSaverRef = useRef<AutoSaver | null>(null);
 
-  // A signed-in user, new or changed, starts a load.
+  const store = useMemo<MindmapStore | null>(() => {
+    if (loading) return null;
+    if (uid) return new FirestoreMindmapStore(db, uid);
+    return new ChromeLocalMindmapStore(localStorageArea);
+  }, [loading, uid]);
+
+  // Auth resolution starts a load for both signed-in and signed-out states.
   useEffect(() => {
     if (loading) return;
     dispatch({ type: 'authResolved', email });
-    if (uid) dispatch({ type: 'listLoadStarted' });
+    dispatch({ type: 'listLoadStarted' });
   }, [loading, uid, email]);
 
   // Every load, first or retried, is read here. Cleaning up drops a result that is out of date.
   useEffect(() => {
-    if (!uid || !listLoading) return;
-    return loadList(new FirestoreMindmapStore(db, uid), loadToken, dispatch);
-  }, [uid, listLoading, loadToken]);
+    if (!store || !listLoading) return;
+    return loadList(store, loadToken, dispatch);
+  }, [store, listLoading, loadToken]);
+
+  useEffect(() => {
+    if (!store) {
+      autoSaverRef.current = null;
+      return;
+    }
+    const saver = createAutoSaver(store, dispatch);
+    autoSaverRef.current = saver;
+    return () => {
+      saver.cancel();
+      if (autoSaverRef.current === saver) {
+        autoSaverRef.current = null;
+      }
+    };
+  }, [store]);
+
+  useEffect(() => {
+    const flush = () => {
+      void autoSaverRef.current?.flush();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
 
   return (
     <AppView
       state={state}
       settings={settings}
-      onContentChange={content => dispatch({ type: 'contentChanged', content })}
-      onOpenMindmap={id => dispatch({ type: 'mindmapOpened', id })}
+      onContentChange={content => {
+        dispatch({ type: 'contentChanged', content });
+        autoSaverRef.current?.schedule(state.openId, content);
+      }}
+      onOpenMindmap={id => {
+        void autoSaverRef.current?.flush();
+        dispatch({ type: 'mindmapOpened', id });
+      }}
       onRetry={() => dispatch({ type: 'listLoadStarted' })}
       onLoginRequest={() => dispatch({ type: 'loginOpened' })}
       onLoginClose={() => dispatch({ type: 'loginClosed' })}
@@ -52,6 +103,21 @@ function MainContent() {
         void submitLogin(address, password, signInWithEmail, dispatch)
       }
       onLogout={signOut}
+      onNewMindmap={() => {
+        void autoSaverRef.current?.flush();
+        dispatch({ type: 'mindmapNewCreated' });
+      }}
+      onDeleteRequest={() => dispatch({ type: 'deleteOpened' })}
+      onDeleteClose={() => dispatch({ type: 'deleteClosed' })}
+      onDeleteConfirm={() => {
+        if (!store || !state.openId) return;
+        const id = state.openId;
+        const name = mindmapName(state.content);
+        void (async () => {
+          await autoSaverRef.current?.flush();
+          await submitDelete(store, id, name, dispatch);
+        })();
+      }}
     />
   );
 }

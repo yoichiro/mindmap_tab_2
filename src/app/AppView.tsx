@@ -11,7 +11,7 @@ import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { Face } from '../ui/Face';
 import { LoadingDots } from '../ui/LoadingDots';
-import { Menu, MenuHeading, MenuItem } from '../ui/Menu';
+import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../ui/Menu';
 import { TextField } from '../ui/TextField';
 import type { AppState } from './appState';
 import { formatDateTime } from './formatDate';
@@ -31,6 +31,10 @@ export interface AppViewProps {
   onLoginEmailChange: (email: string) => void;
   onLoginSubmit: (email: string, password: string) => void;
   onLogout: () => void;
+  onNewMindmap: () => void;
+  onDeleteRequest: () => void;
+  onDeleteClose: () => void;
+  onDeleteConfirm: () => void;
 }
 
 interface HistoryItemsProps {
@@ -159,15 +163,27 @@ export function AppView({
   onLoginEmailChange,
   onLoginSubmit,
   onLogout,
+  onNewMindmap,
+  onDeleteRequest,
+  onDeleteClose,
+  onDeleteConfirm,
 }: AppViewProps) {
-  const { auth, list, openId, content, status, login, loginEmail } = state;
+  const { auth, list, openId, content, status, login, loginEmail, deleteDialog } = state;
   const editor = useRef<EditorHandle>(null);
   const [selections, setSelections] = useState(0);
+  const wasDeleteOpen = useRef(deleteDialog.open);
 
   // An effect, because the menu gives the focus to its trigger right after the selection.
   useEffect(() => {
     if (selections > 0) editor.current?.jumpTo(0);
   }, [selections]);
+
+  useEffect(() => {
+    if (wasDeleteOpen.current && !deleteDialog.open && openId === null) {
+      editor.current?.focus();
+    }
+    wasDeleteOpen.current = deleteDialog.open;
+  }, [deleteDialog.open, openId]);
 
   const selectMindmap = (id: string) => {
     onOpenMindmap(id);
@@ -180,7 +196,25 @@ export function AppView({
         <Face kind="logo" size={30} />
         <h1 className={styles.title}>{MSG.appName}</h1>
         <Menu label={MSG.historyMenu}>
+          {auth.kind !== 'pending' && (
+            <>
+              <MenuItem
+                onSelect={() => {
+                  onNewMindmap();
+                  editor.current?.focus();
+                }}
+              >
+                {MSG.newMindmap}
+              </MenuItem>
+              <MenuSeparator />
+            </>
+          )}
           <HistoryItems list={list} openId={openId} onSelect={selectMindmap} />
+        </Menu>
+        <Menu label={MSG.editMenu}>
+          <MenuItem disabled={openId === null || deleteDialog.busy} onSelect={onDeleteRequest}>
+            {MSG.deleteMenu}
+          </MenuItem>
         </Menu>
         <span className={styles.grow} />
         <Menu label={MSG.sessionMenu} align="end">
@@ -212,6 +246,7 @@ export function AppView({
               settings={settings}
               measure={measure}
               viewKey={openId ?? ''}
+              onNodeClick={position => editor.current?.jumpTo(position)}
             />
           </Card>
         </div>
@@ -251,6 +286,32 @@ export function AppView({
               error={login.error}
               onSubmit={onLoginSubmit}
             />
+          </>
+        )}
+      </Dialog>
+      <Dialog
+        open={deleteDialog.open}
+        dismissible={!deleteDialog.busy}
+        onClose={onDeleteClose}
+        label={MSG.deleteTitle}
+      >
+        {deleteDialog.open && (
+          <>
+            <h2 className={styles.deleteTitle}>{MSG.deleteTitle}</h2>
+            <p className={styles.deleteBody}>{MSG.deleteConfirm(mindmapName(content))}</p>
+            {deleteDialog.error !== null && (
+              <div className={styles.deleteError}>
+                <AlertBanner>{deleteDialog.error}</AlertBanner>
+              </div>
+            )}
+            <div className={styles.deleteActions}>
+              <Button disabled={deleteDialog.busy} onClick={onDeleteClose}>
+                {MSG.deleteCancel}
+              </Button>
+              <Button variant="danger" disabled={deleteDialog.busy} onClick={onDeleteConfirm}>
+                {deleteDialog.busy ? MSG.deleteBusy : MSG.deleteSubmit}
+              </Button>
+            </div>
           </>
         )}
       </Dialog>

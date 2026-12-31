@@ -4,7 +4,8 @@ import { submitLogin } from '../app/actions';
 import { AppAction, AppState, initialState, reduce } from '../app/appState';
 import { AppView } from '../app/AppView';
 import { loginErrorMessage } from '../app/authErrors';
-import type { Mindmap } from '../data/mindmap';
+import { mindmapName, type Mindmap } from '../data/mindmap';
+import { MSG } from '../app/messages';
 import { DEFAULT_SETTINGS } from '../settings/settings';
 import { Button } from '../ui/Button';
 import styles from './Preview.module.css';
@@ -78,6 +79,21 @@ const SAMPLES: { name: string; state: AppState; dialog?: AppAction[] }[] = [
     state: build(signedOut),
     dialog: [{ type: 'loginOpened' }, { type: 'loginSubmitted' }],
   },
+  {
+    name: 'Delete dialog',
+    state: build(signedIn, started, loaded, { type: 'mindmapOpened', id: 'camp' }),
+    dialog: [{ type: 'deleteOpened' }],
+  },
+  {
+    name: 'Delete dialog error',
+    state: build(signedIn, started, loaded, { type: 'mindmapOpened', id: 'camp' }),
+    dialog: [{ type: 'deleteOpened' }, { type: 'deleteFailed', message: MSG.deleteFailed }],
+  },
+  {
+    name: 'Delete dialog busy',
+    state: build(signedIn, started, loaded, { type: 'mindmapOpened', id: 'camp' }),
+    dialog: [{ type: 'deleteOpened' }, { type: 'deleteSubmitted' }],
+  },
 ];
 
 const later = (run: () => void) => window.setTimeout(run, 1500);
@@ -104,6 +120,9 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
     // A busy dialog cannot be dismissed, so it ends by itself.
     if (dialog?.some(action => action.type === 'loginSubmitted')) {
       later(() => dispatch({ type: 'loginFailed', message: loginErrorMessage(null) }));
+    }
+    if (dialog?.some(action => action.type === 'deleteSubmitted')) {
+      later(() => dispatch({ type: 'deleteFailed', message: MSG.deleteFailed }));
     }
   };
 
@@ -135,6 +154,16 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
             )
           }
           onLogout={() => dispatch(signedOut)}
+          onNewMindmap={() => dispatch({ type: 'mindmapNewCreated' })}
+          onDeleteRequest={() => dispatch({ type: 'deleteOpened' })}
+          onDeleteClose={() => dispatch({ type: 'deleteClosed' })}
+          onDeleteConfirm={() => {
+            if (!state.openId) return;
+            const id = state.openId;
+            const name = mindmapName(state.content);
+            dispatch({ type: 'deleteSubmitted' });
+            later(() => dispatch({ type: 'deleteSucceeded', id, name }));
+          }}
         />
       </div>
     </figure>

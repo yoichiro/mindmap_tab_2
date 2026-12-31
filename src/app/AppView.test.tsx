@@ -21,6 +21,10 @@ const view = (appState: AppState) =>
       onLoginEmailChange={noop}
       onLoginSubmit={noop}
       onLogout={noop}
+      onNewMindmap={noop}
+      onDeleteRequest={noop}
+      onDeleteClose={noop}
+      onDeleteConfirm={noop}
     />
   );
 const state = (...actions: AppAction[]) => actions.reduce(reduce, initialState);
@@ -39,11 +43,12 @@ const loaded: AppAction = { type: 'listLoaded', token: 1, items };
 const open: AppAction = { type: 'loginOpened' };
 const submitted: AppAction = { type: 'loginSubmitted' };
 
-/** The markup of one of the two menus. */
-const menu = (out: string, index: 0 | 1) =>
+/** The markup of one of the three menus. */
+const menu = (out: string, index: 0 | 1 | 2) =>
   out.split('role="menu"')[index + 1].split('</header>')[0];
 const history = (out: string) => menu(out, 0).split(/<button[^>]*aria-haspopup/)[0];
-const session = (out: string) => menu(out, 1);
+const editMenu = (out: string) => menu(out, 1).split(/<button[^>]*aria-haspopup/)[0];
+const session = (out: string) => menu(out, 2);
 const dialog = (out: string) => /<dialog[\s\S]*<\/dialog>/.exec(out)![0];
 const footer = (out: string) => /<footer[\s\S]*<\/footer>/.exec(out)![0];
 const buttons = (out: string) => out.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
@@ -52,10 +57,11 @@ it('always shows the frame: title, both menus and the status line', () => {
   const out = view(initialState);
   expect(out).toContain('Mindmap Tab');
   expect(out).toContain('History');
+  expect(out).toContain('Edit');
   expect(out).toContain('Session');
   expect(out).toContain('Getting things ready');
   expect(out).toContain('Checking…');
-  for (const later of ['Edit', 'Layout', 'Settings']) expect(out).not.toContain(`>${later}<`); // menus that come later are not rendered
+  for (const later of ['Layout', 'Settings']) expect(out).not.toContain(`>${later}<`); // menus that come later are not rendered
 });
 
 it('signed out: offers login and an empty history', () => {
@@ -107,7 +113,7 @@ it('login dialog shows the error and the busy label', () => {
 });
 
 describe('history menu', () => {
-  const rows = (appState: AppState) => history(view(appState));
+  const rows = (appState: AppState) => history(view(appState)).split(/<hr[^>]*\/>/).pop()!;
 
   it.each([
     ['before sign-in is known', state(), 'No mindmaps yet'],
@@ -188,7 +194,7 @@ describe('session menu', () => {
 
 it('opens the session menu towards the inside of the window', () => {
   const aligns = view(initialState).match(/data-align="[a-z]+"/g);
-  expect(aligns).toEqual(['data-align="start"', 'data-align="end"']);
+  expect(aligns).toEqual(['data-align="start"', 'data-align="start"', 'data-align="end"']);
 });
 
 describe('failure banner', () => {
@@ -290,5 +296,68 @@ describe('login dialog', () => {
 
   it('can be dismissed while idle', () => {
     expect(dialog(view(state(signedOut, open)))).toContain('closedby="any"');
+  });
+});
+
+describe('new and edit menus', () => {
+  it('shows New in History only after auth is resolved', () => {
+    expect(history(view(initialState))).not.toContain('>New<');
+    expect(history(view(state(signedOut)))).toContain('>New<');
+    expect(history(view(state(signedIn)))).toContain('>New<');
+  });
+
+  it('disables Delete… when no mindmap is open or when delete is busy', () => {
+    expect(editMenu(view(state(signedOut)))).toMatch(/disabled=""[^>]*>Delete…<|Delete…<\/button>/);
+    const closedDisabled = editMenu(view(state(signedOut)));
+    expect(closedDisabled).toContain('disabled=""');
+    expect(closedDisabled).toContain('Delete…');
+
+    const opened = state(signedIn, started, loaded, { type: 'mindmapOpened', id: 'a' });
+    expect(editMenu(view(opened))).not.toContain('disabled=""');
+
+    const busyState = reduce(
+      reduce(opened, { type: 'deleteOpened' }),
+      { type: 'deleteSubmitted' }
+    );
+    expect(editMenu(view(busyState))).toContain('disabled=""');
+  });
+});
+
+describe('delete dialog', () => {
+  const opened = state(signedIn, started, loaded, { type: 'mindmapOpened', id: 'a' });
+  const delOpen = reduce(opened, { type: 'deleteOpened' });
+
+  it('renders title, body, Cancel and Delete buttons', () => {
+    const out = dialog(view(delOpen));
+    expect(out).toContain('Delete mindmap?');
+    expect(out).toContain('Delete &quot;Old&quot;? This cannot be undone.');
+    expect(out).toContain('>Cancel</button>');
+    expect(out).toContain('>Delete</button>');
+    expect(out).toContain('closedby="any"');
+    expect(out).not.toContain('role="alert"');
+  });
+
+  it('shows an error banner when delete fails', () => {
+    const failed = reduce(delOpen, { type: 'deleteFailed', message: 'Could not delete.' });
+    const out = dialog(view(failed));
+    expect(out).toContain('role="alert"');
+    expect(out).toContain('Could not delete.');
+  });
+
+  it('shows Deleting…, disables buttons, and is non-dismissible when busy', () => {
+    const busy = reduce(delOpen, { type: 'deleteSubmitted' });
+    const out = dialog(view(busy));
+    expect(out).toContain('>Deleting…</button>');
+    expect(out).toContain('closedby="none"');
+    expect(out.match(/<button[^>]*disabled=""/g)).toHaveLength(2);
+  });
+});
+
+describe('mindmap node click', () => {
+  it('renders mindmap SVG nodes when content is non-empty', () => {
+    const out = view(state(signedOut, { type: 'contentChanged', content: 'Root\n\tChild' }));
+    expect(out).toContain('<svg');
+    expect(out).toContain('>Root</text>');
+    expect(out).toContain('>Child</text>');
   });
 });
