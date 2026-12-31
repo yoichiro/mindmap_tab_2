@@ -528,7 +528,7 @@ git commit -m "Add MindmapView visibility gating for centering and Layout menu m
   - `AppViewProps.layout: Layout`
   - `AppViewProps.onLayoutChange: (layout: Layout) => void`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
 
 `src/app/AppView.test.tsx` の調整:
 1. `view` ヘルパーに `layout: Layout = DEFAULT_LAYOUT` 引数を追加し、`<AppView ... layout={layout} onLayoutChange={noop} />` を渡す。
@@ -629,12 +629,12 @@ describe('layout menu and status bar controls', () => {
 });
 ```
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/AppView.test.tsx`
 Expected: FAIL
 
-- [ ] **Step 3: 実装する**
+- [x] **Step 3: 実装する**
 
 1. `src/app/AppView.module.css`:
    - `.panes` を 3 列 Grid（`gap: 0`）に変更:
@@ -807,7 +807,7 @@ Expected: FAIL
    - Layout of `src/` に ``- `layout/` — pane layout state, split ratio math, and `localStorage` persistence`` を追記。
    - `Existing user data` に 1 行追加: ``- Pane layout is stored in `localStorage` under the v3 `layout` key (`'split:<ratio>'`, `'mindmapOnly'`, or `'textOnly'`).``
 
-- [ ] **Step 4: 最終チェックポイントを実行する**
+- [x] **Step 4: 最終チェックポイントを実行する**
 
 Run:
 ```bash
@@ -815,7 +815,7 @@ npm test && npm run type-check && npm run lint && npm run build
 ```
 Expected: 全テスト PASS、type-check / lint / build すべてエラー 0、新規警告 0（`no-console` 23 件以下）。
 
-- [ ] **Step 5: ブラウザと実機 `chrome-extension://` で確認する**
+- [x] **Step 5: ブラウザと実機 `chrome-extension://` で確認する**
 
 - プレビューページ（`npm run ui`）:
   - `Layout` メニューとステータスバー 4 ボタンが連動して選択印が動くこと。
@@ -830,7 +830,7 @@ Expected: 全テスト PASS、type-check / lint / build すべてエラー 0、�
   - コンソールエラー 0、ページエラー 0。
 - 起動したサーバーは必ず止める。
 
-- [ ] **Step 6: コミットする**
+- [x] **Step 6: コミットする**
 
 ```bash
 git add src/app/AppView.tsx src/app/AppView.module.css src/app/AppView.test.tsx src/app/App.tsx src/dev/AppSamples.tsx CLAUDE.md
