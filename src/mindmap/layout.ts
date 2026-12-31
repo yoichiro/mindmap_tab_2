@@ -57,12 +57,12 @@ export interface MindmapLayout {
 export const CANVAS_PADDING = 16;
 
 // Sizes taken from the mockup, which is drawn with this font size.
-const BASE_FONT_SIZE = 13;
+export const BASE_FONT_SIZE = 13;
 const NODE_HEIGHT = 28;
 const ROW_HEIGHT = 44;
 const LEVEL_GAP = 26;
 const NODE_PADDING = 24; // left and right together
-const CENTER_FONT_SIZE = 14.5;
+export const CENTER_FONT_SIZE = 14.5;
 const CENTER_HEIGHT = 38;
 const CENTER_PADDING = 34; // left and right together
 

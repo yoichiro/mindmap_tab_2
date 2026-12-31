@@ -1,6 +1,13 @@
 // Draws a laid-out mindmap as a self-contained SVG: every look is an attribute, no page CSS.
 import { BRANCH_COLORS, colors, FONT_FAMILY, shape } from '../ui/tokens';
-import type { LaidOutLink, LaidOutNode, LaidOutSegment, MindmapLayout } from './layout';
+import {
+  BASE_FONT_SIZE,
+  CENTER_FONT_SIZE,
+  type LaidOutLink,
+  type LaidOutNode,
+  type LaidOutSegment,
+  type MindmapLayout,
+} from './layout';
 
 export interface MindmapSvgProps {
   layout: MindmapLayout;
@@ -9,9 +16,7 @@ export interface MindmapSvgProps {
   onNodeClick?: (position: number) => void;
 }
 
-// Font sizes of the mockup the pixel values below were taken from (same as in layout.ts).
-const BASE_FONT_SIZE = 13;
-const BASE_CENTER_FONT_SIZE = 14.5;
+// Mockup pixel values, drawn at BASE_FONT_SIZE.
 const MARKER_HEIGHT = 10;
 const MARKER_RADIUS = 4;
 /** How far above the vertical middle of the node the marker starts. */
@@ -41,7 +46,7 @@ function textColor(segment: LaidOutSegment): string {
 
 function drawNode(node: LaidOutNode, onNodeClick: MindmapSvgProps['onNodeClick']) {
   const center = node.side === 'center';
-  const scale = node.fontSize / (center ? BASE_CENTER_FONT_SIZE : BASE_FONT_SIZE);
+  const scale = node.fontSize / (center ? CENTER_FONT_SIZE : BASE_FONT_SIZE);
   const middle = node.y + node.height / 2;
   const box = { width: node.width, height: node.height, rx: shape.radiusNode * scale };
   const click = () => onNodeClick?.(node.position);

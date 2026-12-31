@@ -20,7 +20,7 @@ function svg(source: string, extra: Partial<MindmapSvgProps> = {}) {
 
 interface Element {
   type: string;
-  props: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  props: Record<string, unknown> & { onClick: () => void };
 }
 
 /** Flattens the element tree into its host elements, in paint order. */
@@ -30,15 +30,16 @@ function elements(node: ReactNode): Element[] {
   if (typeof node.type === 'function') {
     return elements((node.type as (props: unknown) => ReactNode)(node.props));
   }
-  const own = typeof node.type === 'string' ? [{ type: node.type, props: node.props }] : [];
+  const own =
+    typeof node.type === 'string'
+      ? [{ type: node.type, props: node.props as Element['props'] }]
+      : [];
   return [...own, ...elements(node.props.children as ReactNode)];
 }
 
 function draw(source: string, fontSize = 14, extra: Partial<MindmapSvgProps> = {}) {
   const laid = layout(source, { fontSize });
-  const all = elements(
-    <MindmapSvg layout={laid} title="t" lineColorMode={false} {...extra} />
-  );
+  const all = elements(<MindmapSvg layout={laid} title="t" lineColorMode={false} {...extra} />);
   const of = (type: string) => all.filter(e => e.type === type);
   const rects = of('rect');
   return {
@@ -121,10 +122,12 @@ describe('MindmapSvg frame', () => {
 
 describe('MindmapSvg links between nodes', () => {
   it('draws a round-capped cubic bezier through the horizontal middle', () => {
-    const { laid, of } = draw('r\n\ta\n\tb');
-    expect(of('path')).toHaveLength(2);
+    const { laid, of } = draw('r\n\ta\n\tb\n\tc');
+    expect(of('path')).toHaveLength(3);
     const { x1, y1, x2, y2 } = laid.links[1];
     const mx = (x1 + x2) / 2;
+    // A slanted link, so that swapping the y coordinates would show.
+    expect(y1).not.toBe(y2);
     expect(of('path')[1].props).toMatchObject({
       d: `M ${x1} ${y1} C ${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,
       fill: 'none',
@@ -156,10 +159,18 @@ describe('MindmapSvg boxes', () => {
       laid.nodes.forEach((node, i) => {
         const geometry = { width: node.width, height: node.height };
         expect(boxes[i].props).toMatchObject({
-          ...geometry, x: node.x, y: node.y, stroke: '#2D2A32', strokeWidth: 2.5,
+          ...geometry,
+          x: node.x,
+          y: node.y,
+          stroke: '#2D2A32',
+          strokeWidth: 2.5,
         });
         expect(shadows[i].props).toMatchObject({
-          ...geometry, x: node.x + 3, y: node.y + 3, fill: '#2D2A32', rx: boxes[i].props.rx,
+          ...geometry,
+          x: node.x + 3,
+          y: node.y + 3,
+          fill: '#2D2A32',
+          rx: boxes[i].props.rx,
         });
       });
     }
@@ -182,9 +193,7 @@ describe('MindmapSvg boxes', () => {
     const root = parse('r\n\ta')!;
     const laid = layoutMindmap(root, measure, settings);
     laid.nodes[1].segments = [];
-    const html = renderToStaticMarkup(
-      <MindmapSvg layout={laid} title="r" lineColorMode={false} />
-    );
+    const html = renderToStaticMarkup(<MindmapSvg layout={laid} title="r" lineColorMode={false} />);
     expect(html.match(/<rect/g)).toHaveLength(4);
     expect(html.match(/<text/g)).toHaveLength(1);
   });
@@ -232,12 +241,26 @@ describe('MindmapSvg text', () => {
   });
 });
 
+describe('MindmapSvg combined styles', () => {
+  it('keeps the marker and the bold weight on a bold segment that is struck through', () => {
+    const { texts, markers } = draw('r\n\t~~**a**~~');
+    expect(markers).toHaveLength(1);
+    expect(texts[1].props).toMatchObject({
+      fontWeight: 700,
+      fill: '#A9A59E',
+      textDecoration: 'line-through',
+    });
+  });
+});
+
 describe('MindmapSvg hyperlinks', () => {
   it('wraps only the safe link in an anchor and underlines it in link colour', () => {
     const { of, texts } = draw('r\n\tx [ok](https://example.com) [bad](javascript:alert(1))');
     expect(of('a')).toHaveLength(1);
     expect(of('a')[0].props).toMatchObject({
-      href: 'https://example.com', target: '_blank', rel: 'noopener noreferrer',
+      href: 'https://example.com',
+      target: '_blank',
+      rel: 'noopener noreferrer',
     });
     const ok = texts.find(t => t.props.children === 'ok')!;
     expect(ok.props).toMatchObject({ fill: '#2F6FE0', textDecoration: 'underline' });
@@ -249,8 +272,9 @@ describe('MindmapSvg hyperlinks', () => {
   it('keeps the link colour and both decorations on a struck link', () => {
     const laid = layout('r\n\t[a](http://x.test)');
     laid.nodes[1].segments[0].strike = true;
-    const text = elements(<MindmapSvg layout={laid} title="t" lineColorMode={false} />)
-      .filter(e => e.type === 'text')[1];
+    const text = elements(<MindmapSvg layout={laid} title="t" lineColorMode={false} />).filter(
+      e => e.type === 'text'
+    )[1];
     expect(text.props).toMatchObject({ fill: '#2F6FE0', textDecoration: 'underline line-through' });
   });
 });
