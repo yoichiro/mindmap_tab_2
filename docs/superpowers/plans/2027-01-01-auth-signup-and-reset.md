@@ -245,7 +245,7 @@ git commit -m "Add password reset auth helper, error messages, and auth dialog c
   - `export function focusTargetForMode(mode: AuthDialogMode, email: string): AuthFocusTarget`
   - 既存 `shouldFocusPassword` も後方互換のため残す（または `focusTargetAfterError('signIn', ...) === 'password'` を呼ぶ）
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/appState.test.ts`, `src/app/actions.test.ts`, `src/app/loginFocus.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/appState.test.ts`, `src/app/actions.test.ts`, `src/app/loginFocus.test.ts`）**
 
 `src/app/appState.test.ts` に追加（既存の `reduce` / `initialState` / `signedOut` ヘルパーにならう）:
 - `loginOpened` は `mode: 'signIn'`, `notice: null` で開く。
@@ -386,12 +386,12 @@ describe('focusTargetForMode', () => {
 });
 ```
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/appState.test.ts src/app/actions.test.ts src/app/loginFocus.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: 実装する（`src/app/appState.ts`, `src/app/actions.ts`, `src/app/loginFocus.ts`）**
+- [x] **Step 3: 実装する（`src/app/appState.ts`, `src/app/actions.ts`, `src/app/loginFocus.ts`）**
 
 `src/app/appState.ts`:
 - `export type AuthDialogMode = 'signIn' | 'signUp' | 'reset';`
@@ -467,12 +467,12 @@ export function shouldFocusPassword(
 }
 ```
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors、新規警告 0）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/app/appState.ts src/app/appState.test.ts src/app/actions.ts src/app/actions.test.ts src/app/loginFocus.ts src/app/loginFocus.test.ts
