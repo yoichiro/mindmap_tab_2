@@ -2,6 +2,8 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Editor, type EditorHandle } from '../editor/Editor';
+import { MindmapView } from '../mindmap/MindmapView';
+import { DEFAULT_SETTINGS, type Settings } from '../settings/settings';
 import '../ui/base.css';
 import { AlertBanner } from '../ui/AlertBanner';
 import { Button } from '../ui/Button';
@@ -59,6 +61,57 @@ function EditorSample() {
         選択を **…** で囲む
       </Button>
       <span>選択: {hasSelection ? 'あり' : 'なし'}</span>
+    </>
+  );
+}
+
+const LARGE = [
+  '大きい図',
+  ...Array.from({ length: 60 }, (_, i) =>
+    i % 3 === 0 ? `\t項目 ${i + 1}` : `${'\t'.repeat(1 + (i % 3))}とても長い説明の文章その ${i + 1}`
+  ),
+].join('\n');
+
+const FORMATTED = [
+  '書式いろいろ **太字**',
+  '\t**太字だけの枝**',
+  '\t\tbuy **milk** and bread',
+  '\t~~取り消し線の枝~~',
+  '\t\tabc ~~def~~ ghi',
+  '\t[リンク](https://example.com)',
+  '\t\t漢字とかなと ABC gjpqy [example](https://example.com) の混在',
+].join('\n');
+
+const MAPS: { name: string; source: string; settings?: Partial<Settings> }[] = [
+  { name: '小さい図', source: '旅行\n\t宿\n\t電車' },
+  { name: '大きい図（60 行）', source: LARGE },
+  { name: '書式入り', source: FORMATTED },
+  { name: '線の色分け', source: SAMPLE, settings: { lineColorMode: true } },
+  { name: '文字サイズ 10', source: FORMATTED, settings: { fontSize: 10 } },
+  { name: '文字サイズ 24', source: FORMATTED, settings: { fontSize: 24 } },
+  { name: '左だけ', source: SAMPLE, settings: { wingMode: 'left' } },
+  { name: '右だけ', source: SAMPLE, settings: { wingMode: 'right' } },
+  { name: '空', source: '' },
+];
+
+function MapSamples() {
+  const [clicked, setClicked] = useState('なし');
+
+  return (
+    <>
+      <p data-testid="clicked">クリックしたノードの位置: {clicked}</p>
+      {MAPS.map(({ name, source, settings }) => (
+        <figure key={name} className={styles.map} data-map={name}>
+          <figcaption>{name}</figcaption>
+          <Card className={styles.mapCard}>
+            <MindmapView
+              source={source}
+              settings={{ ...DEFAULT_SETTINGS, ...settings }}
+              onNodeClick={position => setClicked(`${name}: ${position}`)}
+            />
+          </Card>
+        </figure>
+      ))}
     </>
   );
 }
@@ -123,6 +176,10 @@ function Preview() {
 
       <Section title="エディタ">
         <EditorSample />
+      </Section>
+
+      <Section title="図">
+        <MapSamples />
       </Section>
 
       <Section title="ボタン">

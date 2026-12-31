@@ -1,0 +1,42 @@
+.frame {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: var(--mm-surface);
+  background-image: radial-gradient(var(--mm-dots) var(--mm-line-dot), transparent 0);
+  background-size: 18px 18px;
+  /* The dots move together with the map. */
+  background-attachment: local;
+  cursor: grab;
+  user-select: none;
+}
+
+.dragging,
+.dragging * {
+  cursor: grabbing;
+}
+
+/* Auto margins centre a small map and, unlike justify-content, never cut off a large one. */
+.content {
+  display: flex;
+  flex: none;
+  margin: auto;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.hint {
+  max-width: 19em;
+  margin: 6px 0 0;
+  word-break: auto-phrase;
+  text-wrap: balance;
+}

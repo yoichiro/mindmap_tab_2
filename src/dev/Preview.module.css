@@ -44,3 +44,13 @@
   height: 316px;
   overflow: hidden;
 }
+
+.map {
+  width: 100%;
+  margin: 0;
+}
+
+.mapCard {
+  height: 360px;
+  overflow: hidden;
+}

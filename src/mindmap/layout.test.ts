@@ -54,6 +54,7 @@ describe('layoutMindmap', () => {
       branch: null,
     });
     expect(l).toMatchObject({ width: 2 * 14.5 + 34 + 32, height: 38 + 32, links: [] });
+    expect(l.nodes[0].segments[0].x).toBe(17);
   });
 
   it('puts a single child on the left', () => {
