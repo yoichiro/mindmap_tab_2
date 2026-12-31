@@ -464,7 +464,7 @@ export function lineIndentLevels(value: string): number[];             // indent
 
 `Replacement` は「`from`〜`to` を `text` に置き換え、置き換え後の選択範囲はこれ」という 1 回の編集。エディタはこれを 1 回の挿入として入力欄に適用する（元に戻せるようにするため）。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 補助 `run(fn, 'a|b')` — `|` 1 つはカーソル、2 つは選択範囲。結果も同じ記法で返す（`null` は `null`）。
 
@@ -502,7 +502,7 @@ it('maps offsets to lines', () => {
 it('reports the indent level of each line', () => expect(lineIndentLevels('a\n\tb\n        c\n')).toEqual([0, 1, 2, 0]));
 ```
 
-- [ ] **Step 2: 失敗を確認 → 実装 → チェックポイント**
+- [x] **Step 2: 失敗を確認 → 実装 → チェックポイント**
 
 複数行かどうかは「選択範囲に `\n` を含むか」。複数行のインデント後は、選択範囲を、対象の最初の行の先頭から最後の行の末尾までにする。
 
