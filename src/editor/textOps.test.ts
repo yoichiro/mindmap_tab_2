@@ -77,12 +77,16 @@ describe('tabReplacement', () => {
     expect(run(tabReplacement, '|a\n \nb|')).toBe('|\ta\n\t \n\tb|'));
   it('treats a line holding only a carriage return as empty and keeps CRLF', () =>
     expect(run(tabReplacement, '|a\r\n\r\nb|')).toBe('|\ta\r\n\r\n\tb|'));
-  it('indents an empty first line selection without touching the next line', () =>
+  it('leaves an empty first line unchanged without touching the next line', () =>
     expect(run(tabReplacement, '|\n|a')).toBe('|\n|a'));
   it('inserts a tab into an empty document', () => expect(run(tabReplacement, '|')).toBe('\t|'));
 });
 
 describe('outdentReplacement', () => {
+  it('moves the caret with its text on a line after the first', () =>
+    expect(run(outdentReplacement, 'x\n\ta|b')).toBe('x\na|b'));
+  it('returns null for an unindented line after the first', () =>
+    expect(run(outdentReplacement, 'x\na|b')).toBeNull());
   it('keeps the carriage return of a line that holds only indentation', () =>
     expect(run(outdentReplacement, '\t|\r\nb')).toBe('|\r\nb'));
   it('ignores whitespace after a Unicode line separator', () =>
@@ -130,6 +134,8 @@ describe('outdentReplacement', () => {
 });
 
 describe('newlineReplacement', () => {
+  it('does not copy indentation that lies inside the selection', () =>
+    expect(run(newlineReplacement, '|\ta|b')).toBe('\n|b'));
   it('does not copy whitespace from the middle of a line', () =>
     expect(run(newlineReplacement, 'a b|')).toBe('a b\n|'));
   it('carries indentation longer than four characters', () =>
@@ -170,6 +176,7 @@ describe('newlineReplacement', () => {
 });
 
 describe('offsetToLine', () => {
+  it('counts a CRLF as one line break', () => expect(offsetToLine('a\r\nb', 3)).toBe(1));
   it('keeps offset 0 on the first line when the document starts with a newline', () =>
     expect(offsetToLine('\na', 0)).toBe(0));
   it('maps offsets to lines', () => {
