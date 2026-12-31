@@ -96,10 +96,12 @@ export function stepRatio(ratio: number, delta: number, containerWidth?: number)
 }
 
 export function gridFractions(ratio: number): { editor: string; map: string } {
-  const r = clampRatio(ratio);
+  const clamped = clampRatio(ratio);
+  const editor = Number(clamped.toFixed(4));
+  const map = Number((1 - editor).toFixed(4));
   return {
-    editor: `${r.toFixed(4)}fr`,
-    map: `${(1 - r).toFixed(4)}fr`,
+    editor: `${editor.toFixed(4)}fr`,
+    map: `${map.toFixed(4)}fr`,
   };
 }
 

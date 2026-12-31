@@ -129,6 +129,8 @@ describe('gridFractions', () => {
     expect(gridFractions(2 / 3)).toEqual({ editor: '0.6667fr', map: '0.3333fr' });
     expect(gridFractions(0.5)).toEqual({ editor: '0.5000fr', map: '0.5000fr' });
     expect(gridFractions(0)).toEqual({ editor: '0.1500fr', map: '0.8500fr' });
+    expect(gridFractions(0.15005)).toEqual({ editor: '0.1500fr', map: '0.8500fr' });
+    expect(gridFractions(0.15625)).toEqual({ editor: '0.1563fr', map: '0.8437fr' });
   });
 });
 
@@ -147,6 +149,10 @@ describe('readLayout and writeLayout', () => {
     expect(writeLayout(storage, { kind: 'split', ratio: 0.4256 })).toBe(true);
     expect(storage.data.get(LAYOUT_KEY)).toBe('split:0.4256');
     expect(readLayout(storage)).toEqual({ kind: 'split', ratio: 0.4256 });
+
+    expect(writeLayout(storage, { kind: 'split', ratio: 0.05 })).toBe(true);
+    expect(storage.data.get(LAYOUT_KEY)).toBe('split:0.1500');
+    expect(readLayout(storage)).toEqual({ kind: 'split', ratio: 0.15 });
 
     expect(writeLayout(storage, { kind: 'mindmapOnly' })).toBe(true);
     expect(storage.data.get(LAYOUT_KEY)).toBe('mindmapOnly');
