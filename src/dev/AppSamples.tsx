@@ -3,7 +3,7 @@ import { useReducer, useState } from 'react';
 import { submitLogin, submitPasswordReset, submitSignUp } from '../app/actions';
 import { AppAction, AppState, initialState, reduce } from '../app/appState';
 import { AppView } from '../app/AppView';
-import { loginErrorMessage } from '../app/authErrors';
+import { loginErrorMessage, signUpErrorMessage } from '../app/authErrors';
 import { mindmapName, type Mindmap } from '../data/mindmap';
 import { MSG } from '../app/messages';
 import { DEFAULT_LAYOUT, type Layout } from '../layout/layout';
@@ -91,8 +91,7 @@ const SAMPLES: { name: string; state: AppState; dialog?: AppAction[] }[] = [
     dialog: [
       { type: 'loginOpened' },
       { type: 'loginModeChanged', mode: 'signUp' },
-      { type: 'loginSubmitted' },
-      { type: 'loginFailed', message: loginErrorMessage({ code: 'auth/email-already-in-use' }) },
+      { type: 'loginFailed', message: signUpErrorMessage({ code: 'auth/email-already-in-use' }) },
     ],
   },
   {
@@ -106,7 +105,6 @@ const SAMPLES: { name: string; state: AppState; dialog?: AppAction[] }[] = [
     dialog: [
       { type: 'loginOpened' },
       { type: 'loginModeChanged', mode: 'reset' },
-      { type: 'loginSubmitted' },
       { type: 'loginNoticeShown', message: MSG.resetEmailSent },
     ],
   },
@@ -168,7 +166,7 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
   const showDialog = () => {
     dialog?.forEach(dispatch);
     // A busy dialog cannot be dismissed, so it ends by itself.
-    if (dialog?.some(action => action.type === 'loginSubmitted')) {
+    if (dialog?.at(-1)?.type === 'loginSubmitted') {
       later(() => dispatch({ type: 'loginFailed', message: loginErrorMessage(null) }));
     }
     if (dialog?.some(action => action.type === 'deleteSubmitted')) {
@@ -221,9 +219,7 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
               dispatch
             )
           }
-          onPasswordResetSubmit={email =>
-            void submitPasswordReset(email, fakeSendReset, dispatch)
-          }
+          onPasswordResetSubmit={email => void submitPasswordReset(email, fakeSendReset, dispatch)}
           onLogout={() => dispatch(signedOut)}
           onNewMindmap={() => dispatch({ type: 'mindmapNewCreated' })}
           onNotify={text => dispatch({ type: 'statusNotified', text })}

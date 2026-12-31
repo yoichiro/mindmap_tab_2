@@ -8,6 +8,7 @@ import { AppAction, AppState, initialState, reduce } from './appState';
 import { AppView } from './AppView';
 import styles from './AppView.module.css';
 import { formatDateTime } from './formatDate';
+import { MSG } from './messages';
 
 // Records the props AppView hands to the map, which still renders as usual.
 const mindmapViewProps = vi.hoisted(() => vi.fn<(props: MindmapViewProps) => void>());
@@ -695,33 +696,24 @@ describe('AuthDialog modes', () => {
   it('reset mode with notice: renders role="status" banner and no role="alert"', () => {
     const out = loginDialog(
       view(
-        state(
-          signedOut,
-          open,
-          { type: 'loginModeChanged', mode: 'reset' },
-          submitted,
-          {
-            type: 'loginNoticeShown',
-            message: 'If an account exists for that email, a reset link has been sent.',
-          }
-        )
+        state(signedOut, open, { type: 'loginModeChanged', mode: 'reset' }, submitted, {
+          type: 'loginNoticeShown',
+          message: MSG.resetEmailSent,
+        })
       )
     );
     expect(out).toContain('role="status"');
-    expect(out).toContain('If an account exists for that email, a reset link has been sent.');
+    expect(out).toContain(MSG.resetEmailSent.replace("'", '&#x27;'));
     expect(out).not.toContain('role="alert"');
   });
 
   it('signUp and reset modes with error: render role="alert" banner', () => {
     const signUpErr = loginDialog(
       view(
-        state(
-          signedOut,
-          open,
-          { type: 'loginModeChanged', mode: 'signUp' },
-          submitted,
-          { type: 'loginFailed', message: 'Passwords do not match.' }
-        )
+        state(signedOut, open, { type: 'loginModeChanged', mode: 'signUp' }, submitted, {
+          type: 'loginFailed',
+          message: 'Passwords do not match.',
+        })
       )
     );
     expect(signUpErr).toContain('role="alert"');
@@ -729,13 +721,10 @@ describe('AuthDialog modes', () => {
 
     const resetErr = loginDialog(
       view(
-        state(
-          signedOut,
-          open,
-          { type: 'loginModeChanged', mode: 'reset' },
-          submitted,
-          { type: 'loginFailed', message: 'Please enter a valid email address.' }
-        )
+        state(signedOut, open, { type: 'loginModeChanged', mode: 'reset' }, submitted, {
+          type: 'loginFailed',
+          message: 'Please enter a valid email address.',
+        })
       )
     );
     expect(resetErr).toContain('role="alert"');
@@ -749,13 +738,10 @@ describe('AuthDialog modes', () => {
         type: 'loginFailed',
         message: 'err',
       }),
-      state(
-        signedOut,
-        open,
-        { type: 'loginModeChanged', mode: 'reset' },
-        submitted,
-        { type: 'loginNoticeShown', message: 'notice' }
-      ),
+      state(signedOut, open, { type: 'loginModeChanged', mode: 'reset' }, submitted, {
+        type: 'loginNoticeShown',
+        message: 'notice',
+      }),
     ];
     for (const s of modes) {
       expect(loginDialog(view(s))).not.toContain('style=');
@@ -763,18 +749,24 @@ describe('AuthDialog modes', () => {
   });
 
   it('renders at most one data-autofocus target per mode and email state', () => {
-    const countAutofocus = (s: AppState) =>
-      (loginDialog(view(s)).match(/data-autofocus/g) ?? []).length;
+    const autofocusIndex = (s: AppState) => {
+      const html = loginDialog(view(s));
+      expect(html.match(/data-autofocus/g) ?? []).toHaveLength(1);
+      const inputs = html.match(/<input[^>]*>/g) ?? [];
+      return inputs.findIndex(tag => tag.includes('data-autofocus'));
+    };
 
-    expect(countAutofocus(state(signedOut, open))).toBe(1);
+    // signIn: empty email -> email (0), non-empty email -> password (1)
+    expect(autofocusIndex(state(signedOut, open))).toBe(0);
     expect(
-      countAutofocus(state(signedOut, open, { type: 'loginEmailChanged', email: 'a@b.c' }))
+      autofocusIndex(state(signedOut, open, { type: 'loginEmailChanged', email: 'a@b.c' }))
     ).toBe(1);
+    // signUp: empty email -> email (0), non-empty email -> first password (1, never confirm password 2)
     expect(
-      countAutofocus(state(signedOut, open, { type: 'loginModeChanged', mode: 'signUp' }))
-    ).toBe(1);
+      autofocusIndex(state(signedOut, open, { type: 'loginModeChanged', mode: 'signUp' }))
+    ).toBe(0);
     expect(
-      countAutofocus(
+      autofocusIndex(
         state(
           signedOut,
           open,
@@ -783,11 +775,12 @@ describe('AuthDialog modes', () => {
         )
       )
     ).toBe(1);
+    // reset: always email (0)
     expect(
-      countAutofocus(state(signedOut, open, { type: 'loginModeChanged', mode: 'reset' }))
-    ).toBe(1);
+      autofocusIndex(state(signedOut, open, { type: 'loginModeChanged', mode: 'reset' }))
+    ).toBe(0);
     expect(
-      countAutofocus(
+      autofocusIndex(
         state(
           signedOut,
           open,
@@ -795,6 +788,6 @@ describe('AuthDialog modes', () => {
           { type: 'loginEmailChanged', email: 'a@b.c' }
         )
       )
-    ).toBe(1);
+    ).toBe(0);
   });
 });
