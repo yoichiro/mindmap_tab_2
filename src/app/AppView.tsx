@@ -7,6 +7,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type PointerEvent,
+  type RefObject,
 } from 'react';
 import { mindmapName } from '../data/mindmap';
 import { Editor, type EditorHandle } from '../editor/Editor';
@@ -46,6 +47,35 @@ import { formatDateTime } from './formatDate';
 import { shouldFocusPassword } from './loginFocus';
 import { MSG } from './messages';
 import styles from './AppView.module.css';
+
+interface PaneFractionsProps {
+  target: RefObject<HTMLDivElement | null>;
+  isSplit: boolean;
+  ratio: number;
+}
+
+// Runs before MindmapView's layout effect (earlier sibling) so centering reads the new width.
+function PaneFractions({ target, isSplit, ratio }: PaneFractionsProps) {
+  useBrowserLayoutEffect(() => {
+    const el = target.current;
+    if (!el || !isSplit) return;
+    const { editor: edFr, map: mapFr } = gridFractions(ratio);
+    el.style.setProperty('--mm-editor-fr', edFr);
+    el.style.setProperty('--mm-map-fr', mapFr);
+  }, [target, isSplit, ratio]);
+  return null;
+}
+
+function paneContentBox(el: HTMLElement): { left: number; width: number } {
+  const rect = el.getBoundingClientRect();
+  const style = getComputedStyle(el);
+  const padLeft = Number.parseFloat(style.paddingLeft) || 0;
+  const padRight = Number.parseFloat(style.paddingRight) || 0;
+  return {
+    left: rect.left + padLeft,
+    width: Math.max(0, rect.width - padLeft - padRight),
+  };
+}
 
 export interface AppViewProps {
   state: AppState;
@@ -402,14 +432,6 @@ export function AppView({
     }
   }, [isSplit]);
 
-  useBrowserLayoutEffect(() => {
-    const el = panesRef.current;
-    if (!el || !isSplit) return;
-    const { editor: edFr, map: mapFr } = gridFractions(effectiveRatio);
-    el.style.setProperty('--mm-editor-fr', edFr);
-    el.style.setProperty('--mm-map-fr', mapFr);
-  }, [isSplit, effectiveRatio]);
-
   const mindmapElement = useMemo(
     () => (
       <MindmapView
@@ -434,11 +456,11 @@ export function AppView({
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (dragRatioRef.current === null || !panesRef.current) return;
-    const rect = panesRef.current.getBoundingClientRect();
+    const box = paneContentBox(panesRef.current);
     const next = ratioFromPointer(
       event.clientX,
-      rect.left,
-      rect.width,
+      box.left,
+      box.width,
       event.currentTarget.getBoundingClientRect().width
     );
     if (next !== null) {
@@ -463,7 +485,7 @@ export function AppView({
   const handleResizerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const panesEl = panesRef.current;
     const availableWidth = panesEl
-      ? panesEl.getBoundingClientRect().width - event.currentTarget.getBoundingClientRect().width
+      ? paneContentBox(panesEl).width - event.currentTarget.getBoundingClientRect().width
       : undefined;
     switch (event.key) {
       case 'ArrowLeft':
@@ -643,6 +665,7 @@ export function AppView({
             .filter(Boolean)
             .join(' ')}
         >
+          <PaneFractions target={panesRef} isSplit={isSplit} ratio={effectiveRatio} />
           <Card
             className={
               layout.kind === 'mindmapOnly' ? `${styles.pane} ${styles.hidden}` : styles.pane
