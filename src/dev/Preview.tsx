@@ -14,6 +14,7 @@ import { LoadingDots } from '../ui/LoadingDots';
 import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../ui/Menu';
 import { TextField } from '../ui/TextField';
 import { applyTokens } from '../ui/tokens';
+import { AppSamples } from './AppSamples';
 import styles from './Preview.module.css';
 
 const NAMES = [
@@ -197,6 +198,10 @@ function Preview() {
       </header>
 
       <p role="status">{log}</p>
+
+      <Section title="画面全体">
+        <AppSamples />
+      </Section>
 
       <Section title="エディタ">
         <EditorSample />

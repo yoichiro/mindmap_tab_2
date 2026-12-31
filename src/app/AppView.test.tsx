@@ -1,0 +1,282 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { Mindmap } from '../data/mindmap';
+import { DEFAULT_SETTINGS } from '../settings/settings';
+import { AppAction, AppState, initialState, reduce } from './appState';
+import { AppView } from './AppView';
+import { formatDateTime } from './formatDate';
+
+const noop = () => {};
+const view = (appState: AppState) =>
+  renderToStaticMarkup(
+    <AppView
+      state={appState}
+      settings={DEFAULT_SETTINGS}
+      measure={text => text.length * 10}
+      onContentChange={noop}
+      onOpenMindmap={noop}
+      onRetry={noop}
+      onLoginRequest={noop}
+      onLoginClose={noop}
+      onLoginSubmit={noop}
+      onLogout={noop}
+    />
+  );
+const state = (...actions: AppAction[]) => actions.reduce(reduce, initialState);
+
+const mk = (id: string, content: string, created: number): Mindmap => ({
+  id,
+  content,
+  created,
+  updated: created,
+});
+const items = [mk('a', 'Old\n\tx', new Date(2026, 0, 2, 3, 4).getTime()), mk('b', 'New', 0)];
+const signedIn: AppAction = { type: 'authResolved', email: 'a@b.c' };
+const signedOut: AppAction = { type: 'authResolved', email: null };
+const started: AppAction = { type: 'listLoadStarted' };
+const loaded: AppAction = { type: 'listLoaded', token: 1, items };
+const open: AppAction = { type: 'loginOpened' };
+const submitted: AppAction = { type: 'loginSubmitted' };
+
+/** The markup of one of the two menus. */
+const menu = (out: string, index: 0 | 1) =>
+  out.split('role="menu"')[index + 1].split('</header>')[0];
+const history = (out: string) => menu(out, 0).split(/<button[^>]*aria-haspopup/)[0];
+const session = (out: string) => menu(out, 1);
+const dialog = (out: string) => /<dialog[\s\S]*<\/dialog>/.exec(out)![0];
+const footer = (out: string) => /<footer[\s\S]*<\/footer>/.exec(out)![0];
+const buttons = (out: string) => out.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
+
+it('always shows the frame: title, both menus and the status line', () => {
+  const out = view(initialState);
+  expect(out).toContain('Mindmap Tab');
+  expect(out).toContain('History');
+  expect(out).toContain('Session');
+  expect(out).toContain('準備しています');
+  expect(out).toContain('確認しています…');
+  for (const later of ['Edit', 'Layout', 'Settings']) expect(out).not.toContain(`>${later}<`); // menus that come later are not rendered
+});
+
+it('signed out: offers login and an empty history', () => {
+  const out = view(state(signedOut));
+  expect(out).toContain('ログインしていません');
+  expect(out).toContain('ログイン…');
+  expect(out).not.toContain('ログアウト');
+  expect(out).toContain('まだマインドマップがありません');
+  expect(out).toContain('ここに書いてみましょう');
+});
+
+it('signed in: shows the address and logout', () => {
+  const out = view(state(signedIn));
+  expect(out).toContain('a@b.c');
+  expect(out).toContain('ログアウト');
+  expect(out).not.toContain('ログイン…');
+});
+
+it('history while loading and after a failure', () => {
+  expect(view(state(signedIn, started))).toContain('読み込んでいます…');
+  const failed = view(state(signedIn, started, { type: 'listFailed', token: 1 }));
+  expect(failed).toContain('読み込めませんでした');
+  expect(failed).toContain('うまく読み込めませんでした。通信の状態を確かめてください。');
+  expect(failed).toContain('もう一度試す');
+});
+
+it('lists mindmaps by name with their created time and marks the open one', () => {
+  const out = view(state(signedIn, started, loaded, { type: 'mindmapOpened', id: 'a' }));
+  expect(out).toContain('Old');
+  expect(out).toContain(formatDateTime(items[0].created));
+  expect(out).toMatch(/aria-checked="true"[^>]*>[\s\S]*?Old/);
+  expect(out).not.toContain('うまく読み込めませんでした');
+  expect(out).toContain('<title>Old</title>');
+});
+
+it('login dialog shows the error and the busy label', () => {
+  const failed = view(
+    state(signedOut, open, {
+      type: 'loginFailed',
+      message: 'メールアドレスかパスワードが違うみたいです',
+    })
+  );
+  expect(failed).toContain('保存してあるマインドマップを開きます');
+  expect(failed).toContain('メールアドレスかパスワードが違うみたいです');
+  // React writes the attribute as autoComplete; HTML attribute names ignore case.
+  expect(failed.toLowerCase()).toContain('autocomplete="username"');
+  expect(failed.toLowerCase()).toContain('autocomplete="current-password"');
+  expect(view(state(signedOut, open, submitted))).toContain('ログイン中…');
+});
+
+describe('history menu', () => {
+  const rows = (appState: AppState) => history(view(appState));
+
+  it.each([
+    ['before sign-in is known', state(), 'まだマインドマップがありません'],
+    ['signed out', state(signedOut), 'まだマインドマップがありません'],
+    ['while loading', state(signedIn, started), '読み込んでいます…'],
+    [
+      'after a failure',
+      state(signedIn, started, { type: 'listFailed', token: 1 }),
+      '読み込めませんでした',
+    ],
+    [
+      'with no mindmaps',
+      state(signedIn, started, { ...loaded, items: [] }),
+      'まだマインドマップがありません',
+    ],
+  ])('shows one unselectable line %s', (_, appState, text) => {
+    const out = rows(appState);
+    expect(out).toContain(`>${text}</div>`);
+    expect(out).not.toContain('<button');
+  });
+
+  it('shows one row per mindmap and no placeholder line', () => {
+    const out = rows(state(signedIn, started, loaded));
+    expect(buttons(out)).toHaveLength(2);
+    expect(out).not.toContain('role="presentation"');
+    expect(out).not.toContain('aria-checked="true"');
+  });
+
+  it('lists a single mindmap', () => {
+    const out = rows(state(signedIn, started, { ...loaded, items: [mk('c', 'Only', 5)] }));
+    expect(buttons(out)).toHaveLength(1);
+    expect(out).toContain('Only');
+  });
+
+  it('marks only the open mindmap', () => {
+    const [second, first] = buttons(
+      rows(state(signedIn, started, loaded, { type: 'mindmapOpened', id: 'a' }))
+    );
+    expect(second).toContain('Old');
+    expect(second).toContain('aria-checked="true"');
+    expect(first).toContain('aria-checked="false"');
+  });
+
+  it('leaves out an unknown creation time', () => {
+    const [known, unknown] = buttons(
+      rows(
+        state(signedIn, started, { ...loaded, items: [mk('c', 'Known', 5), mk('d', 'Unknown', 0)] })
+      )
+    );
+    expect(known).toContain('<small>');
+    expect(unknown).not.toContain('<small');
+    expect(unknown).not.toContain('1970');
+  });
+});
+
+describe('session menu', () => {
+  it('offers nothing while the session is being checked', () => {
+    const out = session(view(initialState));
+    expect(out).toContain('>確認しています…</div>');
+    expect(out).not.toContain('<button');
+  });
+
+  it('offers only login when signed out', () => {
+    const out = session(view(state(signedOut)));
+    expect(out).toContain('>ログインしていません</div>');
+    expect(buttons(out)).toHaveLength(1);
+    expect(buttons(out)[0]).toContain('ログイン…');
+    expect(out).not.toContain('確認しています');
+  });
+
+  it('offers only logout under the address when signed in', () => {
+    const out = session(view(state(signedIn)));
+    expect(out).toContain('>a@b.c</div>');
+    expect(buttons(out)).toHaveLength(1);
+    expect(buttons(out)[0]).toContain('ログアウト');
+  });
+});
+
+it('opens the session menu towards the inside of the window', () => {
+  const aligns = view(initialState).match(/data-align="[a-z]+"/g);
+  expect(aligns).toEqual(['data-align="start"', 'data-align="end"']);
+});
+
+describe('failure banner', () => {
+  const failed: AppAction = { type: 'listFailed', token: 1 };
+  it.each([
+    ['idle', state(signedIn)],
+    ['loading', state(signedIn, started)],
+    ['loaded', state(signedIn, started, loaded)],
+    ['retrying', state(signedIn, started, failed, started)],
+    ['signed out after a failure', state(signedIn, started, failed, signedOut)],
+  ])('is absent when %s', (_, appState) => {
+    const out = view(appState);
+    expect(out).not.toContain('role="alert"');
+    expect(out).not.toContain('もう一度試す');
+  });
+
+  it('keeps the editor and the map usable', () => {
+    const out = view(state(signedIn, started, failed));
+    expect(out).toContain('role="alert"');
+    expect(out).toContain('<textarea');
+    expect(out).toContain('左に文字を書くと');
+  });
+});
+
+describe('body', () => {
+  it('names the editor and shows the text and its map', () => {
+    const out = view(state({ type: 'contentChanged', content: 'Trip\n\thotel' }));
+    expect(out).toContain('aria-label="マインドマップのテキスト"');
+    expect(out).toMatch(/<textarea[^>]*>Trip\n\thotel<\/textarea>/);
+    expect(out).toContain('<title>Trip</title>');
+  });
+});
+
+describe('status line', () => {
+  it('shows bouncing dots while busy', () => {
+    const out = footer(view(initialState));
+    expect(out).toContain('role="status"');
+    expect(out).toContain('data-size="small"');
+    expect(out).not.toContain('data-face');
+  });
+
+  it('shows a face and the message once settled', () => {
+    const out = footer(view(state(signedOut)));
+    expect(out).toContain('data-face="status"');
+    expect(out).not.toContain('data-size');
+    expect(out).toContain('ログインすると、保存してあるマインドマップを開けます');
+  });
+});
+
+describe('login dialog', () => {
+  const failed: AppAction = { type: 'loginFailed', message: 'x' };
+
+  it('holds no form while closed', () => {
+    const out = view(state(signedOut));
+    expect(out).not.toContain('<form');
+    expect(out).not.toContain('type="password"');
+  });
+
+  it('has a named close button, the lead and an idle submit button', () => {
+    const out = dialog(view(state(signedOut, open)));
+    const [close, submit] = buttons(out);
+    expect(out).toContain('data-face="happy"');
+    expect(out).toContain('>ログイン</h2>');
+    expect(close).toContain('aria-label="閉じる"');
+    expect(close).toContain('type="button"');
+    expect(submit).toContain('type="submit"');
+    expect(submit).toMatch(/class="[^"]*primary[^"]*block/);
+    expect(submit).toContain('>ログイン</button>');
+    expect(out).toContain('type="email"');
+    expect(out).toContain('type="password"');
+    expect(out).not.toContain('disabled');
+    expect(out).not.toContain('role="alert"');
+  });
+
+  it('leaves validation to the app', () => {
+    expect(view(state(signedOut, open))).toMatch(/<form[^>]*noValidate=""/i);
+  });
+
+  it('shows an error only when there is one', () => {
+    expect(dialog(view(state(signedOut, open, failed)))).toContain('role="alert"');
+  });
+
+  it('locks every control and cannot be dismissed while busy', () => {
+    const out = dialog(view(state(signedOut, open, submitted)));
+    expect(out.match(/<(input|button)[^>]*disabled=""/g)).toHaveLength(4);
+    expect(out).toContain('closedby="none"');
+  });
+
+  it('can be dismissed while idle', () => {
+    expect(dialog(view(state(signedOut, open)))).toContain('closedby="any"');
+  });
+});

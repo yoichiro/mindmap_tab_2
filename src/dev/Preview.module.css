@@ -61,3 +61,10 @@
   height: 100px;
   margin: 8px 0;
 }
+
+.app {
+  height: 420px;
+  border: var(--mm-line-card) solid var(--mm-ink);
+  border-radius: var(--mm-radius-card);
+  overflow: hidden;
+}

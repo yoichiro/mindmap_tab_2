@@ -1,0 +1,247 @@
+// The whole screen, drawn from the app state. It knows nothing about where the data comes from.
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { mindmapName } from '../data/mindmap';
+import { Editor, type EditorHandle } from '../editor/Editor';
+import type { MeasureText } from '../mindmap/layout';
+import { MindmapView } from '../mindmap/MindmapView';
+import type { Settings } from '../settings/settings';
+import { AlertBanner } from '../ui/AlertBanner';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { Dialog } from '../ui/Dialog';
+import { Face } from '../ui/Face';
+import { LoadingDots } from '../ui/LoadingDots';
+import { Menu, MenuHeading, MenuItem } from '../ui/Menu';
+import { TextField } from '../ui/TextField';
+import type { AppState } from './appState';
+import { formatDateTime } from './formatDate';
+import { MSG } from './messages';
+import styles from './AppView.module.css';
+
+export interface AppViewProps {
+  state: AppState;
+  settings: Settings;
+  measure?: MeasureText;
+  onContentChange: (content: string) => void;
+  onOpenMindmap: (id: string) => void;
+  onRetry: () => void;
+  onLoginRequest: () => void;
+  onLoginClose: () => void;
+  onLoginSubmit: (email: string, password: string) => void;
+  onLogout: () => void;
+}
+
+interface HistoryItemsProps {
+  list: AppState['list'];
+  openId: string | null;
+  onSelect: (id: string) => void;
+}
+
+function HistoryItems({ list, openId, onSelect }: HistoryItemsProps) {
+  if (list.kind === 'loaded' && list.items.length > 0) {
+    return (
+      <>
+        {list.items.map(({ id, content, created }) => (
+          <MenuItem key={id} selected={id === openId} onSelect={() => onSelect(id)}>
+            <span>{mindmapName(content)}</span>
+            {/* 0 means that the creation time is unknown. */}
+            {created !== 0 && <small>{formatDateTime(created)}</small>}
+          </MenuItem>
+        ))}
+      </>
+    );
+  }
+  const placeholder =
+    list.kind === 'loading'
+      ? MSG.historyLoading
+      : list.kind === 'failed'
+        ? MSG.historyFailed
+        : MSG.none;
+  return <MenuHeading>{placeholder}</MenuHeading>;
+}
+
+type SessionItemsProps = Pick<AppViewProps, 'onLoginRequest' | 'onLogout'> & {
+  auth: AppState['auth'];
+};
+
+function SessionItems({ auth, onLoginRequest, onLogout }: SessionItemsProps) {
+  switch (auth.kind) {
+    case 'pending':
+      return <MenuHeading>{MSG.sessionChecking}</MenuHeading>;
+    case 'signedOut':
+      return (
+        <>
+          <MenuHeading>{MSG.sessionSignedOut}</MenuHeading>
+          <MenuItem onSelect={onLoginRequest}>{MSG.login}</MenuItem>
+        </>
+      );
+    case 'signedIn':
+      return (
+        <>
+          <MenuHeading>{auth.email}</MenuHeading>
+          <MenuItem onSelect={onLogout}>{MSG.logout}</MenuItem>
+        </>
+      );
+  }
+}
+
+interface LoginFormProps {
+  email: string;
+  onEmailChange: (email: string) => void;
+  busy: boolean;
+  error: string | null;
+  onSubmit: (email: string, password: string) => void;
+}
+
+// Mounted only while the dialog is open, so the password never outlives the dialog.
+function LoginForm({ email, onEmailChange, busy, error, onSubmit }: LoginFormProps) {
+  const [password, setPassword] = useState('');
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    onSubmit(email, password);
+  };
+
+  return (
+    // The app words every error itself, so the browser's own validation is off.
+    <form noValidate onSubmit={handleSubmit}>
+      <TextField
+        label={MSG.email}
+        type="email"
+        autoComplete="username"
+        value={email}
+        onChange={onEmailChange}
+        disabled={busy}
+      />
+      <TextField
+        label={MSG.password}
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={setPassword}
+        disabled={busy}
+      />
+      {error !== null && (
+        <div className={styles.loginError}>
+          <AlertBanner>{error}</AlertBanner>
+        </div>
+      )}
+      <div className={styles.submit}>
+        <Button variant="primary" type="submit" block disabled={busy}>
+          {busy ? MSG.loginBusy : MSG.loginSubmit}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function AppView({
+  state,
+  settings,
+  measure,
+  onContentChange,
+  onOpenMindmap,
+  onRetry,
+  onLoginRequest,
+  onLoginClose,
+  onLoginSubmit,
+  onLogout,
+}: AppViewProps) {
+  const { auth, list, openId, content, status, login } = state;
+  const editor = useRef<EditorHandle>(null);
+  const [email, setEmail] = useState('');
+  const [selections, setSelections] = useState(0);
+
+  // An effect, because the menu gives the focus to its trigger right after the selection.
+  useEffect(() => {
+    if (selections > 0) editor.current?.jumpTo(0);
+  }, [selections]);
+
+  const selectMindmap = (id: string) => {
+    onOpenMindmap(id);
+    setSelections(count => count + 1);
+  };
+
+  return (
+    <div className={styles.app}>
+      <header className={styles.header}>
+        <Face kind="logo" size={30} />
+        <h1 className={styles.title}>{MSG.appName}</h1>
+        <Menu label={MSG.historyMenu}>
+          <HistoryItems list={list} openId={openId} onSelect={selectMindmap} />
+        </Menu>
+        <span className={styles.grow} />
+        <Menu label={MSG.sessionMenu} align="end">
+          <SessionItems auth={auth} onLoginRequest={onLoginRequest} onLogout={onLogout} />
+        </Menu>
+      </header>
+
+      <main className={styles.body}>
+        {list.kind === 'failed' && (
+          <div className={styles.banner}>
+            <AlertBanner action={<Button onClick={onRetry}>{MSG.retry}</Button>}>
+              {MSG.bannerFailed}
+            </AlertBanner>
+          </div>
+        )}
+        <div className={styles.panes}>
+          <Card className={styles.pane}>
+            <Editor
+              ref={editor}
+              value={content}
+              onChange={onContentChange}
+              placeholder={MSG.editorPlaceholder}
+              ariaLabel={MSG.editorLabel}
+            />
+          </Card>
+          <Card className={styles.pane}>
+            <MindmapView
+              source={content}
+              settings={settings}
+              measure={measure}
+              viewKey={openId ?? ''}
+            />
+          </Card>
+        </div>
+      </main>
+
+      <footer role="status" className={styles.status}>
+        {status.busy ? <LoadingDots size="small" /> : <Face kind="status" size={16} />}
+        {status.text}
+      </footer>
+
+      <Dialog
+        open={login.open}
+        dismissible={!login.busy}
+        onClose={onLoginClose}
+        label={MSG.loginTitle}
+      >
+        {login.open && (
+          <>
+            <button
+              type="button"
+              className={styles.close}
+              aria-label={MSG.close}
+              disabled={login.busy}
+              onClick={onLoginClose}
+            >
+              ×
+            </button>
+            <div className={styles.face}>
+              <Face kind="happy" size={54} />
+            </div>
+            <h2 className={styles.loginTitle}>{MSG.loginTitle}</h2>
+            <p className={styles.lead}>{MSG.loginLead}</p>
+            <LoginForm
+              email={email}
+              onEmailChange={setEmail}
+              busy={login.busy}
+              error={login.error}
+              onSubmit={onLoginSubmit}
+            />
+          </>
+        )}
+      </Dialog>
+    </div>
+  );
+}

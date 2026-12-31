@@ -199,7 +199,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
         input.setSelectionRange(offset, offset);
 
         // Starting from the left edge keeps the line start visible whenever the caret fits.
-        showCaret(input, { scrollTop: input.scrollTop, scrollLeft: 0 });
+        // Jumping to the very start also shows the top padding again.
+        showCaret(input, { scrollTop: offset === 0 ? 0 : input.scrollTop, scrollLeft: 0 });
         sync();
       },
       getSelectedText() {

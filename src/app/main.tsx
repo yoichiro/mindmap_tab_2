@@ -1,25 +1,16 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-import CssBaseline from '@mui/material/CssBaseline';
-import './app.css';
+import '../ui/base.css';
+import { applyTokens } from '../ui/tokens';
 import App from './App';
 
-const theme = createTheme({
-  palette: {
-    mode: 'light',
-  },
-});
+applyTokens(document.documentElement);
 
 const container = document.getElementById('root');
 if (container) {
-  const root = createRoot(container);
-  root.render(
+  createRoot(container).render(
     <React.StrictMode>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <App />
-      </ThemeProvider>
+      <App />
     </React.StrictMode>
   );
 }

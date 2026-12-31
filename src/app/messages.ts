@@ -27,4 +27,8 @@ export const MSG = {
   editorPlaceholder: 'ここに書いてみましょう',
   mapHint: '左に文字を書くと、ここにマインドマップがあらわれます',
   editorLabel: 'マインドマップのテキスト',
+  appName: 'Mindmap Tab',
+  historyMenu: 'History',
+  sessionMenu: 'Session',
+  close: '閉じる',
 } as const;
