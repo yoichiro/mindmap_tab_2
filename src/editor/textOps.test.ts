@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from '../mindmap/parser';
 import {
   Replacement,
   applyReplacement,
@@ -7,6 +8,7 @@ import {
   offsetToLine,
   outdentReplacement,
   tabReplacement,
+  wrapLines,
 } from './textOps';
 
 type Operation = (value: string, start: number, end: number) => Replacement | null;
@@ -194,4 +196,47 @@ describe('lineIndentLevels', () => {
   it('reports the indent level of each line', () =>
     expect(lineIndentLevels('a\n\tb\n        c\n')).toEqual([0, 1, 2, 0]));
   it('ignores carriage returns', () => expect(lineIndentLevels('a\r\n\tb\r\n')).toEqual([0, 1, 0]));
+});
+
+describe('wrapLines', () => {
+  /** The document after wrapping the marked selection. */
+  const wrap = (marked: string, marker = '**') => {
+    const { value, start, end } = parseMarked(marked);
+    return value.slice(0, start) + wrapLines(value.slice(start, end), marker) + value.slice(end);
+  };
+
+  it('wraps a plain single-line selection as a whole', () => {
+    expect(wrapLines('text', '**')).toBe('**text**');
+    expect(wrapLines('two words', '~~')).toBe('~~two words~~');
+  });
+
+  it('keeps the indentation outside the markers', () => {
+    const result = wrap('Root\n|\tChild 1|\n\tChild 2');
+    expect(result).toBe('Root\n\t**Child 1**\n\tChild 2');
+    expect(parse(result)?.children).toHaveLength(2);
+  });
+
+  it('keeps a trailing newline outside the markers', () => {
+    const result = wrap('|Root\n|\tChild 1');
+    expect(result).toBe('**Root**\n\tChild 1');
+    expect(parse(result)?.children).toHaveLength(1);
+  });
+
+  it('wraps each line of a selection that starts and ends mid-text', () => {
+    const result = wrap('Root\n\tmy |Child 1\n\tChild| 2');
+    expect(result).toBe('Root\n\tmy **Child 1**\n\t**Child** 2');
+    expect(parse(result)?.children).toHaveLength(2);
+  });
+
+  it('keeps surrounding whitespace outside the markers', () =>
+    expect(wrapLines(' \t a b \t ', '~~')).toBe(' \t ~~a b~~ \t '));
+
+  it('leaves empty and whitespace-only lines untouched', () => {
+    expect(wrapLines('a\n\n \t\nb', '**')).toBe('**a**\n\n \t\n**b**');
+    expect(wrapLines('\t', '**')).toBe('\t');
+    expect(wrapLines('', '**')).toBe('');
+  });
+
+  it('keeps CRLF line breaks', () =>
+    expect(wrapLines('a\r\n\tb\r\n\r\n', '**')).toBe('**a**\r\n\t**b**\r\n\r\n'));
 });

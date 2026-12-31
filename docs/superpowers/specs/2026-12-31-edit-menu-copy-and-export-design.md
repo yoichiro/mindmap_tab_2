@@ -51,6 +51,7 @@
   - 各行は `${'  '.repeat(level)}* ${node.source}\n`。
 - `formatHtml(root: Node): string`
   - v2 互換のネストした `<ul>` / `<li>` 文字列を返す。
+  - HTML は要素間に空白・改行を入れずに出力する（v2 の整形出力とは異なる）。
   - 各ノードの中身は `node.tokens` を順に HTML 化する:
     - テキストは `&`, `<`, `>`, `"`, `'` をエスケープ。
     - `token.hasUrl()` かつ `safeHref(token.url)`（`http:` / `https:` のみ許可、`layout.ts` と同じルール）のとき `<a href="${escapeHtml(href)}">${escapedText}</a>`。安全な URL でない場合はエスケープ済みテキストのみ出力。
@@ -66,10 +67,11 @@
   - `prepareExportSvg(svgMarkup: string, options: { width: number; height: number; background?: string; fontFaceCss?: string }): string`
     - クローン／シリアライズ済み SVG 文字列に対し:
       - `xmlns="http://www.w3.org/2000/svg"` を保証。
-      - `fontFaceCss` が非空なら `<defs><style>${fontFaceCss}</style></defs>` を `<svg ...>` の直後に挿入。
+      - `fontFaceCss` が非空なら `<defs><style><![CDATA[${fontFaceCss}]]></style></defs>` を `<svg ...>` の直後に挿入（CSS 中の `]]>` は CDATA を分割して無害化）。
       - `background` が指定されていれば（JPEG 時は `colors.bg` = `#FFFBEF`）、最背面に `<rect width="${width}" height="${height}" fill="${background}"/>` を挿入。
 - **ブラウザ側ラスタライズ（`exportSvgAsImage`）**:
-  - `format: 'png' | 'jpeg'`、`scale = 2`（Retina 対応）。
+  - `format: 'png' | 'jpeg'`、`scale = 2`（Retina 対応）。canvas が Chrome の上限（一辺 32,767 px、面積 268,435,456 px）を超える場合は、純粋関数 `exportScale(width, height)` で上限内に収まるまで倍率を下げる。
+  - ファイル名の元になる `title` は、パース済みルートノードの表示テキスト（`root.text`。書式記号や URL を含まない）。
   - 読み込み済みスタイルシート（`document.styleSheets`）から `Nunito` の `@font-face` ルール（`font-family` に `Nunito` を含むもの）を収集し、`url(...)` の `.woff2` を拡張機能自身のローカル URL から `fetch()` → Base64 Data URI 化して `fontFaceCss` を組み立てる（収集や `fetch` に失敗した場合は空文字で安全に継続）。
   - `prepareExportSvg(...)` で組み立てた SVG 文字列を `Blob`（`image/svg+xml;charset=utf-8`）→ `URL.createObjectURL` → `Image` で読み込み、`width * scale` × `height * scale` の `<canvas>` に描画（JPEG 時は念のため canvas 側も `colors.bg` で塗りつぶし）。
   - `canvas.toBlob`（PNG: `'image/png'`、JPEG: `'image/jpeg', 0.92`）で Blob を生成し、一時的な `<a download="${sanitizeFilename(title)}.${ext}">` をクリックしてダウンロード、Object URL を `finally` で確実に `revokeObjectURL` する。
@@ -102,7 +104,12 @@
 
 - `AppView` は `Editor` の `onSelectionChange` で `hasSelection` を保持する。
 - `Bold` / `Strike Through` 選択時:
-  - `editorRef.current?.getSelectedText()` が非空なら `editorRef.current.replaceSelection(\`**\${selected}**\`)` / `~~\${selected}~~` を実行。
+  - `editorRef.current?.getSelectedText()` が非空なら `editorRef.current.replaceSelection(wrapLines(selected, marker))` を実行（`marker` は `**` または `~~`）。
+  - 書式記号は 1 行の中でのみ解釈されるため、`src/editor/textOps.ts` の純粋関数 `wrapLines` が選択範囲を行ごとに囲む:
+    - 各行の先頭のタブ・スペース（インデント）と末尾の空白は記号の外側に残す。
+    - 空行・空白のみの行は変更しない。
+    - 改行（`\n` / `\r\n`）はそのまま保持する。
+    - 前後に空白のない 1 行の選択は、そのまま `**text**` / `~~text~~` になる。
   - `Menu.close()` がトリガーボタンへフォーカスを戻すため、`History → New` と同じく `focusRequest` カウンタ経由の `useEffect` でエディタへフォーカスを戻す。
 
 ### 4.3 ステータス通知（`src/app/appState.ts`）

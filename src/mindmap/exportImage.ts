@@ -11,6 +11,9 @@ export interface PrepareExportSvgOptions {
 
 const EXPORT_SCALE = 2;
 const JPEG_QUALITY = 0.92;
+// Chrome's canvas limits; a larger canvas cannot be drawn or encoded.
+const MAX_CANVAS_SIDE = 32767;
+const MAX_CANVAS_AREA = 268435456;
 
 const RESERVED_FILENAME_CHARS = new Set(['/', '\\', ':', '*', '?', '"', '<', '>', '|']);
 
@@ -29,6 +32,16 @@ export function sanitizeFilename(name: string): string {
   return sanitized.length > 0 ? sanitized : 'mindmap';
 }
 
+/** The 2x export scale, lowered as far as needed to keep the canvas within Chrome's limits. */
+export function exportScale(width: number, height: number): number {
+  return Math.min(
+    EXPORT_SCALE,
+    MAX_CANVAS_SIDE / width,
+    MAX_CANVAS_SIDE / height,
+    Math.sqrt(MAX_CANVAS_AREA / (width * height))
+  );
+}
+
 /**
  * Ensures the SVG markup is self-contained for rasterization:
  * - Adds `xmlns="http://www.w3.org/2000/svg"` when missing
@@ -43,7 +56,9 @@ export function prepareExportSvg(svgMarkup: string, options: PrepareExportSvgOpt
 
   let prefix = '';
   if (options.fontFaceCss) {
-    prefix += `<defs><style>${options.fontFaceCss}</style></defs>`;
+    // CDATA keeps `<` and `&` from breaking the XML; `]]>` is split so it cannot end the section.
+    const css = options.fontFaceCss.split(']]>').join(']]]]><![CDATA[>');
+    prefix += `<defs><style><![CDATA[${css}]]></style></defs>`;
   }
   if (options.background) {
     prefix += `<rect width="${options.width}" height="${options.height}" fill="${options.background}"/>`;
@@ -140,7 +155,7 @@ function canvasToBlob(
   });
 }
 
-/** Rasterizes the mindmap SVG at 2x scale and triggers a PNG or JPEG download. */
+/** Rasterizes the mindmap SVG at 2x scale (less for huge maps) and triggers a PNG or JPEG download. */
 export async function exportSvgAsImage(
   svg: SVGSVGElement,
   title: string,
@@ -166,15 +181,16 @@ export async function exportSvgAsImage(
   try {
     const img = await loadImage(svgUrl);
     const canvas = document.createElement('canvas');
-    canvas.width = width * EXPORT_SCALE;
-    canvas.height = height * EXPORT_SCALE;
+    const scale = exportScale(width, height);
+    canvas.width = Math.floor(width * scale);
+    canvas.height = Math.floor(height * scale);
 
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Failed to acquire 2D canvas context.');
     }
 
-    ctx.scale(EXPORT_SCALE, EXPORT_SCALE);
+    ctx.scale(scale, scale);
     if (format === 'jpeg') {
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, width, height);

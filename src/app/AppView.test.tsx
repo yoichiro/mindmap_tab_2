@@ -1,11 +1,24 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Mindmap } from '../data/mindmap';
-import * as MindmapViewModule from '../mindmap/MindmapView';
+import type { MindmapViewHandle, MindmapViewProps } from '../mindmap/MindmapView';
 import { DEFAULT_SETTINGS } from '../settings/settings';
 import { AppAction, AppState, initialState, reduce } from './appState';
 import { AppView } from './AppView';
 import { formatDateTime } from './formatDate';
+
+// Records the props AppView hands to the map, which still renders as usual.
+const mindmapViewProps = vi.hoisted(() => vi.fn<(props: MindmapViewProps) => void>());
+vi.mock('../mindmap/MindmapView', async importOriginal => {
+  const { createElement, forwardRef } = await import('react');
+  const actual = await importOriginal<typeof import('../mindmap/MindmapView')>();
+  return {
+    MindmapView: forwardRef<MindmapViewHandle, MindmapViewProps>((props, ref) => {
+      mindmapViewProps(props);
+      return createElement(actual.MindmapView, { ...props, ref });
+    }),
+  };
+});
 
 const noop = () => {};
 const view = (appState: AppState) =>
@@ -322,23 +335,6 @@ describe('new and edit menus', () => {
     expect(deleteButton(view(busyState))).toContain('disabled=""');
   });
 
-  it('renders all 8 Edit menu items with 3 separators', () => {
-    const out = editMenu(view(state(signedOut)));
-    expect(out.match(/<hr/g)).toHaveLength(3);
-    for (const label of [
-      'Bold',
-      'Strike Through',
-      'Copy as Plain Text',
-      'Copy as Markdown',
-      'Copy as HTML',
-      'Export as PNG',
-      'Export as JPEG',
-      'Delete…',
-    ]) {
-      expect(out).toContain(`>${label}<`);
-    }
-  });
-
   it('orders the Edit menu items and separators', () => {
     const out = editMenu(view(state(signedOut)));
     const entries = out.match(/<hr|<button[^>]*>[^<]*/g)!.map(tag => tag.replace(/^<[^>]*>/, ''));
@@ -435,15 +431,9 @@ describe('delete dialog', () => {
 
 describe('mindmap node click', () => {
   it('passes onNodeClick to MindmapView', () => {
-    const spy = vi.spyOn(
-      MindmapViewModule.MindmapView as unknown as {
-        render: (props: MindmapViewModule.MindmapViewProps) => unknown;
-      },
-      'render'
-    );
+    mindmapViewProps.mockClear();
     view(state(signedOut, { type: 'contentChanged', content: 'Root\n\tChild' }));
-    expect(spy).toHaveBeenCalled();
-    expect(typeof spy.mock.calls[0][0].onNodeClick).toBe('function');
-    spy.mockRestore();
+    expect(mindmapViewProps).toHaveBeenCalled();
+    expect(typeof mindmapViewProps.mock.calls[0][0].onNodeClick).toBe('function');
   });
 });

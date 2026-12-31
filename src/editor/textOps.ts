@@ -1,4 +1,4 @@
-// Pure text operations behind the editor keys (Tab, Shift+Tab, Enter).
+// Pure text operations behind the editor keys (Tab, Shift+Tab, Enter) and formatting.
 import { bodyStart, indentLevel } from '../mindmap/parser';
 
 /** One edit: replace value[from..to) with text, then select the given range. */
@@ -93,6 +93,23 @@ export function newlineReplacement(
   const beforeCaret = value.slice(lineStartOf(value, selectionStart), selectionStart);
   const indent = beforeCaret.slice(0, bodyStart(beforeCaret));
   return insertionReplacement(selectionStart, selectionEnd, `\n${indent}`);
+}
+
+/**
+ * Wraps each line of a selection in the marker, since markers only work within one line.
+ * Indentation and trailing whitespace stay outside, and blank lines are left alone.
+ */
+export function wrapLines(selected: string, marker: string): string {
+  return selected
+    .split('\n')
+    .map(line => {
+      const start = bodyStart(line);
+      const body = line.slice(start).trimEnd();
+      if (!body) return line;
+      const tail = line.slice(start + body.length);
+      return `${line.slice(0, start)}${marker}${body}${marker}${tail}`;
+    })
+    .join('\n');
 }
 
 /** 0-based index of the line holding the offset; out-of-range offsets are clamped. */

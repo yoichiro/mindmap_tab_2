@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { mindmapName } from '../data/mindmap';
 import { Editor, type EditorHandle } from '../editor/Editor';
+import { wrapLines } from '../editor/textOps';
 import { exportSvgAsImage } from '../mindmap/exportImage';
 import { formatHtml, formatMarkdown, formatPlainText } from '../mindmap/exportText';
 import type { MeasureText } from '../mindmap/layout';
@@ -209,12 +210,14 @@ export function AppView({
   const wrapSelection = (marker: '**' | '~~') => {
     const selected = editor.current?.getSelectedText() ?? '';
     if (!selected) return;
-    editor.current?.replaceSelection(`${marker}${selected}${marker}`);
+    editor.current?.replaceSelection(wrapLines(selected, marker));
     setFocusRequests(count => count + 1);
   };
 
+  // Async so that a missing clipboard (a synchronous throw) is reported like a rejection.
   const copyText = (text: string, successMessage: string) => {
-    void navigator.clipboard.writeText(text).then(
+    const write = async () => navigator.clipboard.writeText(text);
+    void write().then(
       () => onNotify(successMessage),
       () => onNotify(MSG.copyFailed)
     );
@@ -226,7 +229,7 @@ export function AppView({
       onNotify(MSG.exportFailed);
       return;
     }
-    void exportSvgAsImage(svg, mindmapName(content), format).then(
+    void exportSvgAsImage(svg, parsedRoot?.text ?? '', format).then(
       () => onNotify(format === 'png' ? MSG.exportedPng : MSG.exportedJpeg),
       () => onNotify(MSG.exportFailed)
     );
