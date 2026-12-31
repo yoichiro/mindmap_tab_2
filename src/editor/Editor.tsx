@@ -27,8 +27,8 @@ import {
   newlineReplacement,
   offsetToLine,
   outdentReplacement,
-  Replacement,
   tabReplacement,
+  type Replacement,
 } from './textOps';
 import styles from './Editor.module.css';
 

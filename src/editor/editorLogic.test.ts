@@ -3,7 +3,7 @@ import {
   changesText,
   columnX,
   keyAction,
-  KeyInput,
+  type KeyInput,
   revealCaret,
   revealScroll,
   selectionInsertion,
@@ -39,6 +39,11 @@ describe('keyAction', () => {
   it('leaves keys to the browser while composing', () => {
     expect(keyAction(key('Tab', { isComposing: true }), false).action).toBeNull();
     expect(keyAction(key('Enter', { keyCode: 229 }), false).action).toBeNull();
+  });
+
+  it('cancels the escape on a key taken by the IME', () => {
+    expect(keyAction(key('a', { isComposing: true }), true).escaped).toBe(false);
+    expect(keyAction(key('Process', { keyCode: 229 }), true).escaped).toBe(false);
   });
 
   it('does not arm the escape by cancelling a composition', () => {
@@ -82,7 +87,7 @@ describe('toTextareaOffset', () => {
   });
 
   it('clamps to the text', () => {
-    expect(toTextareaOffset('ab', -5)).toBe(0);
+    expect(toTextareaOffset('abcdef', -2)).toBe(0);
     expect(toTextareaOffset('a\r\nb', 99)).toBe(3);
   });
 });
@@ -121,6 +126,7 @@ describe('revealCaret', () => {
     expect(revealCaret({ line: 8, x: 698 }, view).scrollLeft).toBe(300);
     expect(revealCaret({ line: 14, x: 500 }, view).scrollTop).toBe(100);
     expect(revealCaret(caret, { ...view, scrollTop: 210 }).scrollTop).toBe(210);
+    expect(revealCaret({ line: 14, x: 500 }, { ...view, scrollTop: 85 }).scrollTop).toBe(85);
   });
 
   it('scrolls down to a line below the view, keeping the bottom padding', () =>

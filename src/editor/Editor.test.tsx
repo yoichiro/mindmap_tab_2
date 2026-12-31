@@ -14,6 +14,8 @@ describe('Editor markup', () => {
     expect(out).toContain('placeholder="write"');
   });
 
+  it('gives the textarea LF line ends only', () => expect(out).not.toContain('\r'));
+
   it('draws numbers, band and guides as hidden decoration', () => {
     expect(out.match(/aria-hidden="true"/g)).toHaveLength(3);
     expect(out.match(/class="[^"]*_number_/g)).toHaveLength(2);

@@ -1,5 +1,5 @@
 // Pure decisions behind the editor component.
-import { insertionReplacement, Replacement } from './textOps';
+import { insertionReplacement, type Replacement } from './textOps';
 
 export interface KeyInput {
   key: string;
@@ -23,8 +23,12 @@ export interface KeyResult {
 const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta'];
 
 export function keyAction(input: KeyInput, escaped: boolean): KeyResult {
-  if (input.isComposing || input.keyCode === 229 || MODIFIERS.includes(input.key)) {
+  if (MODIFIERS.includes(input.key)) {
     return { action: null, escaped };
+  }
+  // A key taken by the IME is left to it, and counts as another key after Esc.
+  if (input.isComposing || input.keyCode === 229) {
+    return { action: null, escaped: false };
   }
   if (input.key === 'Escape') {
     return { action: null, escaped: true };

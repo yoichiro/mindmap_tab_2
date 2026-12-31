@@ -1,4 +1,4 @@
-/* The host gives the size; line height and top padding are repeated in Editor.tsx. */
+/* The host gives the size; line height and top padding are repeated in editorLogic.ts. */
 .editor {
   position: relative;
   display: flex;
