@@ -1,6 +1,6 @@
 import { safeHref } from './layout';
-import Node from './node';
-import Token from './token';
+import type Node from './node';
+import type Token from './token';
 
 /** Returns the raw indented source text as-is. */
 export function formatPlainText(source: string): string {
@@ -51,9 +51,7 @@ function formatTokenHtml(token: Token): string {
 function formatNodeHtml(node: Node): string {
   const inlineHtml = node.tokens.map(formatTokenHtml).join('');
   const childrenHtml =
-    node.children.length > 0
-      ? `<ul>${node.children.map(formatNodeHtml).join('')}</ul>`
-      : '';
+    node.children.length > 0 ? `<ul>${node.children.map(formatNodeHtml).join('')}</ul>` : '';
   return `<li>${inlineHtml}${childrenHtml}</li>`;
 }
 
