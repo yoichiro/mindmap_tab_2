@@ -136,7 +136,7 @@ describe('revealCaret', () => {
     expect(revealCaret({ line: 2, x: 500 }, view).scrollTop).toBe(50));
 
   it('returns to the line start when the caret left of the view fits from there', () =>
-    expect(revealCaret({ line: 8, x: 15 }, view).scrollLeft).toBe(0));
+    expect(revealCaret({ line: 8, x: 100 }, view).scrollLeft).toBe(0));
 
   it('puts a caret beyond the right edge just inside it', () => {
     expect(revealCaret({ line: 8, x: 699 }, view).scrollLeft).toBe(319);
