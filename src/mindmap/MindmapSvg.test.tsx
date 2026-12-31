@@ -18,13 +18,13 @@ function svg(source: string, extra: Partial<MindmapSvgProps> = {}) {
   );
 }
 
-interface Element {
+interface HostElement {
   type: string;
   props: Record<string, unknown> & { onClick: () => void };
 }
 
 /** Flattens the element tree into its host elements, in paint order. */
-function elements(node: ReactNode): Element[] {
+function elements(node: ReactNode): HostElement[] {
   if (Array.isArray(node)) return node.flatMap(elements);
   if (!isValidElement<Record<string, unknown>>(node)) return [];
   if (typeof node.type === 'function') {
@@ -32,7 +32,7 @@ function elements(node: ReactNode): Element[] {
   }
   const own =
     typeof node.type === 'string'
-      ? [{ type: node.type, props: node.props as Element['props'] }]
+      ? [{ type: node.type, props: node.props as HostElement['props'] }]
       : [];
   return [...own, ...elements(node.props.children as ReactNode)];
 }
@@ -53,7 +53,7 @@ function draw(source: string, fontSize = 14, extra: Partial<MindmapSvgProps> = {
   };
 }
 
-describe('MindmapSvg (plan)', () => {
+describe('MindmapSvg markup', () => {
   it('sizes the svg to the layout and names it', () => {
     const html = svg('r\n\ta');
     expect(html).toMatch(/<svg[^>]* width="\d+(\.\d+)?"[^>]* height="\d+(\.\d+)?"/);
@@ -189,6 +189,12 @@ describe('MindmapSvg boxes', () => {
     expect(texts[1].props).toMatchObject({ fill: '#A9A59E', textDecoration: 'line-through' });
   });
 
+  it('keeps outline and shadow in ink when only a part is struck', () => {
+    const { boxes, shadows } = draw('r\n\tb ~~c~~');
+    expect(boxes[1].props.stroke).toBe('#2D2A32');
+    expect(shadows[1].props.fill).toBe('#2D2A32');
+  });
+
   it('draws box and shadow without text for an empty node', () => {
     const root = parse('r\n\ta')!;
     const laid = layoutMindmap(root, measure, settings);
@@ -283,7 +289,14 @@ describe('MindmapSvg clicks', () => {
   it('reports the node position for its box and plain text, never for a link', () => {
     const onNodeClick = vi.fn();
     const source = 'r\n\ta [l](http://x.test)';
-    const { laid, boxes, texts } = draw(source, 14, { onNodeClick });
+    const { laid, all, boxes, texts } = draw(source, 14, { onNodeClick });
+    // Clicks bubble, so no other element (link, group, shadow) may have a handler.
+    expect(all.filter(e => e.props.onClick !== undefined)).toEqual([
+      boxes[0],
+      texts[0],
+      boxes[1],
+      texts[1],
+    ]);
     const position = laid.nodes[1].position;
     expect(position).toBe(3);
 
