@@ -8,8 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The original Manifest V2 extension lives in `../mindmap_tab`. It is a read-only reference, not a specification to reproduce.
 
-- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`
-- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`
+- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`
+- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`
 - How to add a feature: see section 10.3 of the spec.
 
 ## Commands
@@ -65,5 +65,6 @@ Real user data already exists, so changes to storage need a migration path.
 - Code comments, commit messages and pull requests are written in English. Commit messages are one line.
 - Colours and shapes are defined only in `ui/tokens.ts`; CSS Modules use them as `var(--mm-…)`.
 - The diagram SVG carries its look in attributes, not in page CSS.
-- `AppView` gets everything through props; state transitions live in `app/appState.ts`; UI copy lives in `app/messages.ts`.
+- `AppView` gets everything through props; state transitions live in `app/appState.ts`; UI copy is English-only and lives in `app/messages.ts` and `app/authErrors.ts`.
+- Bundled fonts are `Nunito` (UI & mindmap SVG, `--mm-font`) and `JetBrains Mono` (editor, `--mm-font-mono`).
 - There is no DOM test environment, so UI checks need a browser: the wiring of `Editor.tsx`, `MindmapView.tsx` and `AppView` is verified on the preview page.

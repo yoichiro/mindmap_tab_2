@@ -23,22 +23,23 @@ const ITEMS = [
   mk(
     'camp',
     [
-      '週末キャンプ',
-      '\t持ち物',
-      '\t\tテント',
-      '\t\t**寝袋**',
-      '\t\t~~ランタン~~',
-      '\t行き先',
-      '\t\t[湖のほとり](https://example.com)',
-      '\tごはん',
-      '\t\tカレー',
-      '\t\t焼きマシュマロ',
+      'Weekend Trip',
+      '\tGear',
+      '\t\tTent',
+      '\t\t**Sleeping bag**',
+      '\t\t~~Lantern~~',
+      '\t\t週末キャンプ (JP fallback)',
+      '\tDestination',
+      '\t\t[Lakeside](https://example.com)',
+      '\tFood',
+      '\t\tCurry',
+      '\t\tRoasted marshmallows',
     ].join('\n'),
     at(12, 20, 10, 32)
   ),
-  mk('books', '読みたい本リスト\n\t小説\n\t技術書', at(11, 3, 21, 5)),
-  mk('goals', '来年の目標\n\t健康\n\t学び', at(10, 14, 8, 12)),
-  mk('moving', '引っ越しの準備\n\t荷造り\n\t手続き', at(8, 30, 19, 44)),
+  mk('books', 'Reading List\n\tFiction\n\tTech books', at(11, 3, 21, 5)),
+  mk('goals', 'Next Year Goals\n\tHealth\n\tLearning', at(10, 14, 8, 12)),
+  mk('moving', 'Moving Checklist\n\tPacking\n\tPaperwork', at(8, 30, 19, 44)),
 ];
 
 const build = (...actions: AppAction[]): AppState => actions.reduce(reduce, initialState);
@@ -50,22 +51,22 @@ const loaded: AppAction = { type: 'listLoaded', token: 1, items: ITEMS };
 
 // The dialog is modal and covers the page, so its samples open it on demand.
 const SAMPLES: { name: string; state: AppState; dialog?: AppAction[] }[] = [
-  { name: '確認中', state: initialState },
-  { name: '未ログイン（空）', state: build(signedOut) },
+  { name: 'Checking', state: initialState },
+  { name: 'Signed out (empty)', state: build(signedOut) },
   {
-    name: '未ログインで本文あり',
+    name: 'Signed out (with text)',
     state: build(signedOut, { type: 'contentChanged', content: ITEMS[0].content }),
   },
-  { name: '読み込み中', state: build(signedIn, started) },
+  { name: 'Loading', state: build(signedIn, started) },
   {
-    name: '一覧あり',
+    name: 'Loaded',
     state: build(signedIn, started, loaded, { type: 'mindmapOpened', id: 'camp' }),
   },
-  { name: '一覧 0 件', state: build(signedIn, started, { ...loaded, items: [] }) },
-  { name: '読み込み失敗', state: build(signedIn, started, { type: 'listFailed', token: 1 }) },
-  { name: 'ログインのダイアログ', state: build(signedOut), dialog: [{ type: 'loginOpened' }] },
+  { name: 'Empty list', state: build(signedIn, started, { ...loaded, items: [] }) },
+  { name: 'Load failed', state: build(signedIn, started, { type: 'listFailed', token: 1 }) },
+  { name: 'Sign-in dialog', state: build(signedOut), dialog: [{ type: 'loginOpened' }] },
   {
-    name: 'ダイアログのエラー',
+    name: 'Dialog error',
     state: build(signedOut),
     dialog: [
       { type: 'loginOpened' },
@@ -73,7 +74,7 @@ const SAMPLES: { name: string; state: AppState; dialog?: AppAction[] }[] = [
     ],
   },
   {
-    name: 'ダイアログの送信中',
+    name: 'Dialog submitting',
     state: build(signedOut),
     dialog: [{ type: 'loginOpened' }, { type: 'loginSubmitted' }],
   },
@@ -109,9 +110,9 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
   return (
     <figure className={styles.map} data-app={name}>
       <figcaption>
-        {name}（再試行 {retries} 回）
+        {name} ({retries} retries)
       </figcaption>
-      {dialog && <Button onClick={showDialog}>ダイアログを表示</Button>}
+      {dialog && <Button onClick={showDialog}>Show dialog</Button>}
       <div className={styles.app}>
         <AppView
           state={state}

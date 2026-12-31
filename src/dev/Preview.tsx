@@ -18,24 +18,24 @@ import { AppSamples } from './AppSamples';
 import styles from './Preview.module.css';
 
 const NAMES = [
-  '週末キャンプ',
-  '読みたい本リスト',
-  'とてもとても長い名前のマインドマップは末尾が省略されて表示されます',
+  'Weekend Trip',
+  'Reading List',
+  'A very very long mindmap title that gets truncated with an ellipsis at the end',
 ];
-const MANY = Array.from({ length: 30 }, (_, i) => `マインドマップ ${i + 1}`);
+const MANY = Array.from({ length: 30 }, (_, i) => `Mindmap ${i + 1}`);
 const FACES = ['logo', 'happy', 'sad', 'status'] as const;
 
 const SAMPLE = [
-  '週末キャンプ',
-  '\t持ち物',
-  '\t\tテント',
-  '\t\t**寝袋**',
-  '\t\t~~ランタン~~',
-  '\t行き先',
-  '\t\t[湖のほとり](https://example.com)',
-  '    ごはん',
-  '        カレー',
-  '        焼きマシュマロ',
+  'Weekend Trip',
+  '\tGear',
+  '\t\tTent',
+  '\t\t**Sleeping bag**',
+  '\t\t~~Lantern~~',
+  '\tDestination',
+  '\t\t[Lakeside](https://example.com)',
+  '    Food',
+  '        Curry',
+  '        Roasted marshmallows',
 ].join('\n');
 
 function EditorSample() {
@@ -51,56 +51,56 @@ function EditorSample() {
           value={value}
           onChange={setValue}
           onSelectionChange={setHasSelection}
-          placeholder="ここに書いてみましょう"
-          ariaLabel="マインドマップの本文"
+          placeholder="Start typing here"
+          ariaLabel="Mindmap content"
         />
       </Card>
       <Button onClick={() => editor.current?.jumpTo(20)}>jumpTo(20)</Button>
       <Button
         onClick={() => editor.current?.replaceSelection(`**${editor.current.getSelectedText()}**`)}
       >
-        選択を **…** で囲む
+        Wrap selection with **...**
       </Button>
-      <span>選択: {hasSelection ? 'あり' : 'なし'}</span>
+      <span>Selection: {hasSelection ? 'yes' : 'none'}</span>
     </>
   );
 }
 
 const LARGE = [
-  '大きい図',
+  'Large Diagram',
   ...Array.from({ length: 60 }, (_, i) =>
-    i % 3 === 0 ? `\t項目 ${i + 1}` : `${'\t'.repeat(1 + (i % 3))}とても長い説明の文章その ${i + 1}`
+    i % 3 === 0 ? `\tItem ${i + 1}` : `${'\t'.repeat(1 + (i % 3))}Very long description line ${i + 1}`
   ),
 ].join('\n');
 
 const FORMATTED = [
-  '書式いろいろ **太字**',
-  '\t**太字だけの枝**',
+  'Formatting **bold**',
+  '\t**Bold-only branch**',
   '\t\tbuy **milk** and bread',
-  '\t~~取り消し線の枝~~',
+  '\t~~Strikethrough branch~~',
   '\t\tabc ~~def~~ ghi',
-  '\t[リンク](https://example.com)',
+  '\t[Link](https://example.com)',
   '\t\t漢字とかなと ABC gjpqy [example](https://example.com) の混在',
 ].join('\n');
 
 const MAPS: { name: string; source: string; settings?: Partial<Settings> }[] = [
-  { name: '小さい図', source: '旅行\n\t宿\n\t電車' },
-  { name: '大きい図（60 行）', source: LARGE },
-  { name: '書式入り', source: FORMATTED },
-  { name: '線の色分け', source: SAMPLE, settings: { lineColorMode: true } },
-  { name: '文字サイズ 10', source: FORMATTED, settings: { fontSize: 10 } },
-  { name: '文字サイズ 24', source: FORMATTED, settings: { fontSize: 24 } },
-  { name: '左だけ', source: SAMPLE, settings: { wingMode: 'left' } },
-  { name: '右だけ', source: SAMPLE, settings: { wingMode: 'right' } },
-  { name: '空', source: '' },
+  { name: 'Small diagram', source: 'Trip\n\tHotel\n\tTrain' },
+  { name: 'Large diagram (60 lines)', source: LARGE },
+  { name: 'Formatted', source: FORMATTED },
+  { name: 'Line colors', source: SAMPLE, settings: { lineColorMode: true } },
+  { name: 'Font size 10', source: FORMATTED, settings: { fontSize: 10 } },
+  { name: 'Font size 24', source: FORMATTED, settings: { fontSize: 24 } },
+  { name: 'Left only', source: SAMPLE, settings: { wingMode: 'left' } },
+  { name: 'Right only', source: SAMPLE, settings: { wingMode: 'right' } },
+  { name: 'Empty', source: '' },
 ];
 
 function MapSamples() {
-  const [clicked, setClicked] = useState('なし');
+  const [clicked, setClicked] = useState('none');
 
   return (
     <>
-      <p data-testid="clicked">クリックしたノードの位置: {clicked}</p>
+      <p data-testid="clicked">Clicked node position: {clicked}</p>
       {MAPS.map(({ name, source, settings }) => (
         <figure key={name} className={styles.map} data-map={name}>
           <figcaption>{name}</figcaption>
@@ -117,7 +117,7 @@ function MapSamples() {
   );
 }
 
-const OTHER_LARGE = LARGE.replace('大きい図', 'もうひとつの大きい図');
+const OTHER_LARGE = LARGE.replace('Large Diagram', 'Another Large Diagram');
 
 /** Two large maps that can be switched and edited, to watch where the view goes. */
 function CenteringSample() {
@@ -125,12 +125,12 @@ function CenteringSample() {
   const [key, setKey] = useState<'first' | 'second'>('first');
 
   return (
-    <figure className={styles.map} data-map="中央表示">
-      <figcaption>中央表示（表示中: {key}）</figcaption>
-      <Button onClick={() => setKey(key === 'first' ? 'second' : 'first')}>図を切り替える</Button>
+    <figure className={styles.map} data-map="Centering">
+      <figcaption>Centering (showing: {key})</figcaption>
+      <Button onClick={() => setKey(key === 'first' ? 'second' : 'first')}>Switch diagram</Button>
       <textarea
         className={styles.source}
-        aria-label="中央表示の本文"
+        aria-label="Centering diagram source"
         value={sources[key]}
         onChange={event => setSources({ ...sources, [key]: event.target.value })}
       />
@@ -151,7 +151,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Preview() {
-  const [log, setLog] = useState('ここに、最後の操作が表示されます');
+  const [log, setLog] = useState('The last action will appear here');
   const [email, setEmail] = useState('taro@example.com');
   const [password, setPassword] = useState('secret');
   const [selected, setSelected] = useState(NAMES[0]);
@@ -160,7 +160,7 @@ function Preview() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setLog(`送信: ${email}（パスワード ${password.length} 文字）`);
+    setLog(`Submitted: ${email} (password ${password.length} chars)`);
   };
 
   const items = (names: string[]) =>
@@ -170,7 +170,7 @@ function Preview() {
         selected={name === selected}
         onSelect={() => {
           setSelected(name);
-          setLog(`選択: ${name}`);
+          setLog(`Selected: ${name}`);
         }}
       >
         <span>{name}</span>
@@ -184,63 +184,63 @@ function Preview() {
         <Face kind="logo" size={30} />
         <strong>Mindmap Tab</strong>
         <Menu label="History">{items(NAMES)}</Menu>
-        <Menu label="30 行">{items(MANY)}</Menu>
-        <Menu label="空">
-          <MenuHeading>まだマインドマップがありません</MenuHeading>
+        <Menu label="30 items">{items(MANY)}</Menu>
+        <Menu label="Empty">
+          <MenuHeading>No mindmaps yet</MenuHeading>
         </Menu>
         <span className={styles.grow} />
         <Menu label="Session" align="end">
           <MenuHeading>taro@example.com</MenuHeading>
           <MenuSeparator />
-          <MenuItem onSelect={() => setDialog('dismissible')}>ログイン…</MenuItem>
-          <MenuItem onSelect={() => setLog('ログアウトを選びました')}>ログアウト</MenuItem>
+          <MenuItem onSelect={() => setDialog('dismissible')}>Sign in...</MenuItem>
+          <MenuItem onSelect={() => setLog('Selected sign out')}>Sign out</MenuItem>
         </Menu>
       </header>
 
       <p role="status">{log}</p>
 
-      <Section title="画面全体">
+      <Section title="Full Screen">
         <AppSamples />
       </Section>
 
-      <Section title="エディタ">
+      <Section title="Editor">
         <EditorSample />
       </Section>
 
-      <Section title="図">
+      <Section title="Mindmap">
         <MapSamples />
         <CenteringSample />
       </Section>
 
-      <Section title="ボタン">
-        <Button onClick={() => setLog('通常ボタン')}>通常</Button>
-        <Button variant="primary" onClick={() => setLog('主ボタン')}>
-          主ボタン
+      <Section title="Buttons">
+        <Button onClick={() => setLog('Default button')}>Default</Button>
+        <Button variant="primary" onClick={() => setLog('Primary button')}>
+          Primary
         </Button>
-        <Button disabled>押せない</Button>
+        <Button disabled>Disabled</Button>
         <Button variant="primary" disabled>
-          押せない主ボタン
+          Disabled Primary
         </Button>
       </Section>
 
-      <Section title="入力欄">
+      <Section title="Text Fields">
         <form className={styles.form} onSubmit={submit}>
           <TextField
-            label="メールアドレス"
+            label="Email"
             type="email"
             autoComplete="username"
             value={email}
             onChange={setEmail}
           />
           <TextField
-            label="パスワード"
+            label="Password"
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={setPassword}
           />
           <TextField
-            label="押せない入力欄"
+            label="Disabled field"
             type="text"
             value={email}
             onChange={setEmail}
@@ -248,30 +248,30 @@ function Preview() {
           />
           <p>
             <Button variant="primary" type="submit" block>
-              ログイン
+              Sign in
             </Button>
           </p>
         </form>
       </Section>
 
-      <Section title="エラーの帯">
-        <AlertBanner>メールアドレスかパスワードが違うみたいです</AlertBanner>
-        <AlertBanner action={<Button onClick={() => setRetries(retries + 1)}>もう一度試す</Button>}>
-          うまく読み込めませんでした。通信の状態を確かめてください。（再試行 {retries} 回）
+      <Section title="Alert Banners">
+        <AlertBanner>Incorrect email or password.</AlertBanner>
+        <AlertBanner action={<Button onClick={() => setRetries(retries + 1)}>Try again</Button>}>
+          Could not load your mindmaps. Please check your connection. ({retries} retries)
         </AlertBanner>
       </Section>
 
-      <Section title="ダイアログ">
-        <Button onClick={() => setDialog('dismissible')}>閉じられるダイアログを開く</Button>
-        <Button onClick={() => setDialog('locked')}>閉じられないダイアログを開く</Button>
+      <Section title="Dialog">
+        <Button onClick={() => setDialog('dismissible')}>Open dismissible dialog</Button>
+        <Button onClick={() => setDialog('locked')}>Open locked dialog</Button>
       </Section>
 
-      <Section title="読み込み中">
+      <Section title="Loading Dots">
         <LoadingDots />
         <LoadingDots size="large" />
       </Section>
 
-      <Section title="顔">
+      <Section title="Faces">
         {FACES.map(kind => (
           <Face key={kind} kind={kind} size={kind === 'status' ? 18 : 54} />
         ))}
@@ -282,20 +282,20 @@ function Preview() {
         dismissible={dialog === 'dismissible'}
         onClose={() => {
           setDialog('closed');
-          setLog('ダイアログを閉じました');
+          setLog('Closed dialog');
         }}
-        label="ログイン"
+        label="Sign in"
       >
         <Face kind="happy" size={54} />
         <p>
           {dialog === 'locked'
-            ? 'Esc や外側のクリックでは閉じません'
-            : 'Esc か外側のクリックで閉じます'}
+            ? 'Cannot be dismissed with Esc or outside click'
+            : 'Dismiss with Esc or outside click'}
         </p>
-        <TextField label="メールアドレス" type="email" value={email} onChange={setEmail} />
+        <TextField label="Email" type="email" value={email} onChange={setEmail} />
         <p>
           <Button variant="primary" block onClick={() => setDialog('closed')}>
-            閉じる
+            Close
           </Button>
         </p>
       </Dialog>
