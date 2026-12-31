@@ -669,7 +669,7 @@ export function Face(props: { kind: 'logo' | 'happy' | 'sad' | 'status'; size: n
 export function nextMenuIndex(current: number, key: string, count: number): number | null; // ArrowDown/ArrowUp wrap, Home/End jump, others null
 ```
 
-- [ ] **Step 1: `nextMenuIndex` のテストを書き、失敗を確認して実装**
+- [x] **Step 1: `nextMenuIndex` のテストを書き、失敗を確認して実装**
 
 ```ts
 expect(nextMenuIndex(0, 'ArrowDown', 3)).toBe(1);
@@ -681,19 +681,19 @@ expect(nextMenuIndex(1, 'a', 3)).toBeNull();
 expect(nextMenuIndex(0, 'ArrowDown', 0)).toBeNull();
 ```
 
-- [ ] **Step 2: ガイドを引く** — `npx -y modern-web-guidance@latest retrieve "menu,html"`（プロジェクトの外の作業用ディレクトリで実行）。メニューは Popover API + CSS アンカーポジショニング、ダイアログは `<dialog>` の `showModal()` で作り、ガイドのフォールバック方針は「対象は Chrome のみ」として読み替える。
+- [x] **Step 2: ガイドを引く** — `npx -y modern-web-guidance@latest retrieve "menu,html"`（プロジェクトの外の作業用ディレクトリで実行）。メニューは Popover API + CSS アンカーポジショニング、ダイアログは `<dialog>` の `showModal()` で作り、ガイドのフォールバック方針は「対象は Chrome のみ」として読み替える。
 
-- [ ] **Step 3: フォントと土台の CSS** — `npm install @fontsource/zen-maru-gothic`。`base.css` で `@fontsource/zen-maru-gothic/500.css` と `700.css` を読み、`html, body, #root` を高さ 100%・余白 0・`font-family: var(--mm-font)`・`color: var(--mm-ink)`・`background: var(--mm-bg)` にし、`:focus-visible` の輪（`var(--mm-focus)`、4px）を共通で定義する。
+- [x] **Step 3: フォントと土台の CSS** — `npm install @fontsource/zen-maru-gothic`。`base.css` で `@fontsource/zen-maru-gothic/500.css` と `700.css` を読み、`html, body, #root` を高さ 100%・余白 0・`font-family: var(--mm-font)`・`color: var(--mm-ink)`・`background: var(--mm-bg)` にし、`:focus-visible` の輪（`var(--mm-focus)`、4px）を共通で定義する。
 
-- [ ] **Step 4: 部品を実装**
+- [x] **Step 4: 部品を実装**
 
 決めごと: 輪郭線・影・角の丸さは仕様書 5 章のとおり（ボタンは pill、線 2px、影 2px 2px）。`Menu` は口のボタン（`aria-haspopup="menu"`、開いている間は白地 + 線 + 影）と `popover` の `role="menu"` の箱。開いたら最初の `MenuItem` にフォーカス、`nextMenuIndex` で上下移動、Enter / Space で決定、Esc で閉じて口に戻す。`MenuItem` は `role="menuitemradio"`（`selected` 指定時は `aria-checked`、黄色地）または `role="menuitem"`。箱は最大高さを持ち、中でスクロールする。`Dialog` は `open` に合わせて `showModal()` / `close()`、背景は `var(--mm-shade)`、Esc と背景クリックは `dismissible` のときだけ `onClose`。`LoadingDots` は青・緑・赤の丸が順に跳ね、`prefers-reduced-motion: reduce` では跳ねずにゆっくり明滅。
 
-- [ ] **Step 5: 確認ページ** — `preview/index.html`（`<div id="root">` と `<script type="module" src="/src/dev/Preview.tsx">`）。`Preview.tsx` は `applyTokens(document.documentElement)` を呼び、部品を全状態で並べる（ボタン 2 種と disabled、入力欄、エラーの帯とボタンつきの帯、メニュー（見出し・区切り・選択中・長い名前・30 行）、ダイアログを開くボタン、丸、顔 4 種）。
+- [x] **Step 5: 確認ページ** — `preview/index.html`（`<div id="root">` と `<script type="module" src="/src/dev/Preview.tsx">`）。`Preview.tsx` は `applyTokens(document.documentElement)` を呼び、部品を全状態で並べる（ボタン 2 種と disabled、入力欄、エラーの帯とボタンつきの帯、メニュー（見出し・区切り・選択中・長い名前・30 行）、ダイアログを開くボタン、丸、顔 4 種）。
 
-- [ ] **Step 6: 目で確認** — `npm run ui` を起動し、Playwright でスクリーンショットを撮ってモックアップ（`screens-b-v2.html` の 2・6・7 番、`shell-b-v2.html` の 2・3・5 番）と見比べる。キーボードだけで: メニューを開く → 上下 → Enter、Esc で閉じて口にフォーカスが戻る、ダイアログを開く → Tab が中で回る → Esc で閉じる。同梱フォントで描かれていること（`document.fonts.check('500 13px "Zen Maru Gothic"', 'あ')` が `true`）。
+- [x] **Step 6: 目で確認** — `npm run ui` を起動し、Playwright でスクリーンショットを撮ってモックアップ（`screens-b-v2.html` の 2・6・7 番、`shell-b-v2.html` の 2・3・5 番）と見比べる。キーボードだけで: メニューを開く → 上下 → Enter、Esc で閉じて口にフォーカスが戻る、ダイアログを開く → Tab が中で回る → Esc で閉じる。同梱フォントで描かれていること（`document.fonts.check('500 13px "Zen Maru Gothic"', 'あ')` が `true`）。
 
-- [ ] **Step 7: チェックポイント**
+- [x] **Step 7: チェックポイント**
 
 ---
 
