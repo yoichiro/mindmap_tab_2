@@ -21,6 +21,7 @@ describe('bodyStart', () => {
     expect(bodyStart('x')).toBe(0);
     expect(bodyStart('  \t x')).toBe(4);
     expect(bodyStart('\t\t')).toBe(2);
+    expect(bodyStart('\u3000x')).toBe(0); // a full-width space is part of the body
   });
 });
 
@@ -47,10 +48,13 @@ describe('parse', () => {
 
   it('ignores a line that is two or more levels deeper than the previous one', () => {
     expect(shape(parse('a\n\t\t\tx\n\tb')!)).toEqual(['a', [['b', []]]]);
+    expect(shape(parse('a\n\t\tx\n\tb')!)).toEqual(['a', [['b', []]]]); // exactly two levels
   });
 
   it('returns null when the first non-empty line is indented', () => {
     expect(parse('\ta\nb')).toBeNull();
+    expect(parse('\ta')).toBeNull();
+    expect(parse('\ta\n\tb')).toBeNull();
   });
 
   it('returns null when a second level-0 line appears', () => {
@@ -87,6 +91,13 @@ describe('parse', () => {
     ]);
     expect(parse('~~a~~\n\tb', { filterStrikeThrough: true })).toBeNull();
     expect(shape(parse('a\n\t~~b~~')!)).toEqual(['a', [['b', []]]]);
+    expect(shape(parse('a\n\t~~b~~ c\n\t~~d~~ e ~~f~~', { filterStrikeThrough: true })!)).toEqual([
+      'a',
+      [
+        ['b c', []],
+        ['d e f', []],
+      ],
+    ]);
   });
 
   it('returns null when the first non-empty line is filtered out, even if another could be a root', () => {
@@ -101,6 +112,10 @@ describe('parse', () => {
         ['c', []],
       ],
     ]);
+  });
+
+  it('keeps a line holding only a full-width space as an empty node', () => {
+    expect(shape(parse('a\n\t\u3000')!)).toEqual(['a', [['', []]]]);
   });
 
   it('exposes parent and source on nodes', () => {
