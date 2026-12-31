@@ -48,6 +48,16 @@ describe('applyReplacement', () => {
 });
 
 describe('tabReplacement', () => {
+  it('leaves the final newline out of the edit when the selection ends after it', () =>
+    expect(range(tabReplacement, '|a\n|')).toEqual([0, 1, '\ta']));
+  it('keeps an empty last line of the selection inside the edit', () =>
+    expect(run(tabReplacement, '|a\n\n|b')).toBe('|\ta\n\n|b'));
+  it('does not reach past a selection ending after the final newline', () =>
+    expect(run(tabReplacement, '|a\n|')).toBe('|\ta\n|'));
+  it('inserts a tab at the end of a line that is not the last', () =>
+    expect(run(tabReplacement, 'a|\nb')).toBe('a\t|\nb'));
+  it('indents lines that are already indented', () =>
+    expect(run(tabReplacement, '|\ta\n  b|')).toBe('|\t\ta\n\t  b|'));
   it('inserts a tab at the caret', () => expect(run(tabReplacement, 'ab|c')).toBe('ab\t|c'));
   it('replaces a single-line selection with a tab', () =>
     expect(run(tabReplacement, 'a|bc|d')).toBe('a\t|d'));
@@ -73,6 +83,14 @@ describe('tabReplacement', () => {
 });
 
 describe('outdentReplacement', () => {
+  it('keeps the carriage return of a line that holds only indentation', () =>
+    expect(run(outdentReplacement, '\t|\r\nb')).toBe('|\r\nb'));
+  it('ignores whitespace after a Unicode line separator', () =>
+    expect(run(outdentReplacement, 'a\u2028\tb|')).toBeNull());
+  it('keeps the following lines when outdenting a single line', () =>
+    expect(run(outdentReplacement, '\ta|\nb')).toBe('a|\nb'));
+  it('removes only the spaces when a tab follows them', () =>
+    expect(run(outdentReplacement, '  \ta|')).toBe('\ta|'));
   it('outdents one tab or up to four spaces from the caret line', () => {
     expect(run(outdentReplacement, '\t\ta|b')).toBe('\ta|b');
     expect(run(outdentReplacement, '      a|b')).toBe('  a|b');
@@ -112,6 +130,22 @@ describe('outdentReplacement', () => {
 });
 
 describe('newlineReplacement', () => {
+  it('does not copy whitespace from the middle of a line', () =>
+    expect(run(newlineReplacement, 'a b|')).toBe('a b\n|'));
+  it('carries indentation longer than four characters', () =>
+    expect(run(newlineReplacement, '        a|')).toBe('        a\n        |'));
+  it('does not treat a carriage return as indentation', () =>
+    expect(run(newlineReplacement, '\r|\n')).toBe('\r\n|\n'));
+  it('does not continue a list marker', () =>
+    expect(run(newlineReplacement, '\t- a|')).toBe('\t- a\n\t|'));
+  it('takes the indentation of a line when the caret is just before its newline', () =>
+    expect(run(newlineReplacement, '\ta|\nb')).toBe('\ta\n\t|\nb'));
+  it('takes no indentation from the previous line when the caret is at column 0', () =>
+    expect(run(newlineReplacement, '\ta\n|b')).toBe('\ta\n\n|b'));
+  it('finds the caret line beyond the second line', () =>
+    expect(run(newlineReplacement, 'a\n\tb\nc|')).toBe('a\n\tb\nc\n|'));
+  it('carries indentation that has a space before a tab', () =>
+    expect(run(newlineReplacement, ' \ta|')).toBe(' \ta\n \t|'));
   it('carries the indentation onto the new line', () => {
     expect(run(newlineReplacement, '\t\tab|')).toBe('\t\tab\n\t\t|');
     expect(run(newlineReplacement, '    ab|cd')).toBe('    ab\n    |cd');
@@ -136,6 +170,8 @@ describe('newlineReplacement', () => {
 });
 
 describe('offsetToLine', () => {
+  it('keeps offset 0 on the first line when the document starts with a newline', () =>
+    expect(offsetToLine('\na', 0)).toBe(0));
   it('maps offsets to lines', () => {
     expect(offsetToLine('ab\ncd\n', 0)).toBe(0);
     expect(offsetToLine('ab\ncd\n', 3)).toBe(1);
