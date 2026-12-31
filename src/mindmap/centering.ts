@@ -6,11 +6,6 @@ interface Size {
   height: number;
 }
 
-export interface Scroll {
-  scrollLeft: number;
-  scrollTop: number;
-}
-
 const clamp = (value: number, max: number): number => Math.max(0, Math.min(value, max));
 
 /** The scroll position that puts the node at the centre of the frame, as far as it can go. */
@@ -18,7 +13,7 @@ export function centerScroll(
   node: Size & { x: number; y: number },
   layout: Size,
   frame: Size
-): Scroll {
+): Scrollable {
   return {
     scrollLeft: clamp(node.x + node.width / 2 - frame.width / 2, layout.width - frame.width),
     scrollTop: clamp(node.y + node.height / 2 - frame.height / 2, layout.height - frame.height),
@@ -38,10 +33,10 @@ export interface CenterView {
 export function createCenterer() {
   let shown: { viewKey: string | undefined } | null = null;
   // Set while a view centred with fallback fonts waits for the real ones.
-  let pending: (Scroll & { content: string }) | null = null;
+  let pending: (Scrollable & { content: string }) | null = null;
 
   return {
-    sync(view: CenterView, frame: Scrollable, target: () => Scroll): void {
+    sync(view: CenterView, frame: Scrollable, target: () => Scrollable): void {
       if (!view.drawable) {
         shown = null;
         return;
