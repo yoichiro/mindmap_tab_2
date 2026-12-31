@@ -78,6 +78,9 @@ describe('outdentReplacement', () => {
     expect(run(outdentReplacement, '      a|b')).toBe('  a|b');
     expect(run(outdentReplacement, '  a|b')).toBe('a|b');
   });
+  it('outdents a single leading space', () => expect(run(outdentReplacement, ' a|b')).toBe('a|b'));
+  it('removes only the tab when spaces follow it', () =>
+    expect(run(outdentReplacement, '\t    a|')).toBe('    a|'));
   it('outdents all selected lines and reports nothing to do as null', () => {
     expect(run(outdentReplacement, '\ta|a\n\t\tb|b')).toBe('|aa\n\tbb|');
     expect(run(outdentReplacement, 'a|b')).toBeNull();
@@ -114,6 +117,8 @@ describe('newlineReplacement', () => {
     expect(run(newlineReplacement, '    ab|cd')).toBe('    ab\n    |cd');
     expect(run(newlineReplacement, 'ab|')).toBe('ab\n|');
   });
+  it('carries mixed tab and space indentation', () =>
+    expect(run(newlineReplacement, '\t  a|')).toBe('\t  a\n\t  |'));
   it('copies the indentation of the caret line only', () =>
     expect(run(newlineReplacement, '\ta\n  b|')).toBe('\ta\n  b\n  |'));
   it('does not copy indentation that lies after the caret', () =>
