@@ -502,7 +502,7 @@ git commit -m "Add auth dialog mode state transitions, sign-up/reset actions, an
   - `AuthDialogProps` (`src/app/AuthDialog.tsx`): `{ login, email, onEmailChange, onModeChange, onClose, onLoginSubmit, onSignUpSubmit, onPasswordResetSubmit }`
   - `AppViewProps` に追加: `onLoginModeChange: (mode: AuthDialogMode) => void`, `onSignUpSubmit: (email: string, password: string, confirmPassword: string) => void`, `onPasswordResetSubmit: (email: string) => void`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
 
 `view` ヘルパーに `onLoginModeChange={noop}`, `onSignUpSubmit={noop}`, `onPasswordResetSubmit={noop}` を渡し、次を追加テスト:
 - `signIn` モード: 見出し `Sign in`、`aria-label="Sign in"`、`autoComplete="username"` / `"current-password"`、リンク `Forgot password?` と `Create account` が描画され、`busy` 時はリンクも `disabled`。
@@ -513,12 +513,12 @@ git commit -m "Add auth dialog mode state transitions, sign-up/reset actions, an
 - いずれのモードでも SSR HTML に `style=` 属性が無いこと。
 - `data-autofocus` が同時に 1 つの入力欄にしか付いていないこと（`signIn` / `signUp` でメール空なら `email`、メールありなら `password`、`reset` では常に `email`）。
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/AppView.test.tsx`
 Expected: FAIL
 
-- [ ] **Step 3: 実装する**
+- [x] **Step 3: 実装する**
 
 1. `src/app/AuthDialog.module.css`:
    - `AppView.module.css` から `.close`, `.face`, `.loginTitle`, `.lead`, `.loginError`, `.submit` を移動。
@@ -587,7 +587,7 @@ Expected: FAIL
 6. `CLAUDE.md`:
    - Design spec / Plan の行に `docs/superpowers/specs/2027-01-01-auth-signup-and-reset-design.md` と `docs/superpowers/plans/2027-01-01-auth-signup-and-reset.md` を追記（それ以外は変更しない）。
 
-- [ ] **Step 4: 最終チェックポイントを実行する**
+- [x] **Step 4: 最終チェックポイントを実行する**
 
 Run:
 ```bash
@@ -595,7 +595,7 @@ npm test && npm run type-check && npm run lint && npm run build
 ```
 Expected: 全テスト PASS、type-check / lint / build すべてエラー 0、新規警告 0（既知の `no-console` 23 件以下）。
 
-- [ ] **Step 5: ブラウザと実機 `chrome-extension://` で確認する（本番 Firebase への実送信なし）**
+- [x] **Step 5: ブラウザと実機 `chrome-extension://` で確認する（本番 Firebase への実送信なし）**
 
 - プレビューページ（`npm run ui`）:
   - `Sign in` ⇄ `Create account` ⇄ `Reset password` の遷移でメールが引き継がれ、パスワードがクリアされること。
@@ -607,7 +607,7 @@ Expected: 全テスト PASS、type-check / lint / build すべてエラー 0、�
   - コンソールエラー 0、ページエラー 0、CSP 違反 0。
 - 起動したサーバーは必ず止める。
 
-- [ ] **Step 6: コミットする**
+- [x] **Step 6: コミットする**
 
 ```bash
 git add src/app/AuthDialog.tsx src/app/AuthDialog.module.css src/app/AppView.tsx src/app/AppView.module.css src/app/AppView.test.tsx src/app/App.tsx src/dev/AppSamples.tsx CLAUDE.md
