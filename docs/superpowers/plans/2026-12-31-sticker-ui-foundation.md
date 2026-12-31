@@ -564,7 +564,7 @@ export const initialState: AppState; // auth pending, list idle, loadToken 0, op
 export function reduce(state: AppState, action: AppAction): AppState;
 ```
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 ```ts
 // formatDate.test.ts
@@ -637,7 +637,7 @@ it('runs the login dialog', () => {
 
 `signedIn` は `{ type: 'authResolved', email: 'a@b.c' }`。
 
-- [ ] **Step 2: 失敗を確認 → 実装 → チェックポイント**
+- [x] **Step 2: 失敗を確認 → 実装 → チェックポイント**
 
 `authResolved` で `email` が `null` のとき: 直前が `signedIn` なら「ログアウト」の扱い（一覧 idle、`openId` null、本文 空、状態 `MSG.loggedOut`、`loadToken` を 1 つ進めて進行中の読み込みを無効にする）。直前が `pending` なら本文は変えず、状態 `MSG.signedOut`。`listLoaded` / `listFailed` は `token !== state.loadToken` または `auth.kind !== 'signedIn'` なら state をそのまま返す。
 
