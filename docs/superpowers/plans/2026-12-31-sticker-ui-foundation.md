@@ -187,7 +187,7 @@ export function layoutMindmap(root: Node, measure: MeasureText, settings: Layout
 
 寸法は `k = fontSize / 13` に比例（`Math.round`）: ノードの高さ `28k`、行の間隔 `44k`、親子の間隔 `26k`、左右の余白 計 `24k`、中央ノードは文字 `14.5k`・高さ `38k`・余白 計 `34k`。中央ノードの文字はすべて太字として測る。`nodes` は木を前順にたどった順で、`id` はその通し番号。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 テスト用の計測は `const m: MeasureText = (t, size) => t.length * size;`、既定の設定は `{ fontSize: 13, wingMode: 'both', lineColorMode: false }`。補助 `byText(layout, 'b')` でノードを引く。
 
@@ -282,13 +282,13 @@ it('accepts only http and https links', () => {
 });
 ```
 
-- [ ] **Step 2: `npm test` で失敗を確認**
+- [x] **Step 2: `npm test` で失敗を確認**
 
-- [ ] **Step 3: `layout.ts` を実装**
+- [x] **Step 3: `layout.ts` を実装**
 
 左右の分け方（`both`）は現行 `src/mindmap/mindmap.ts` の `_getDivideIndex` と同じ: 子ごとの葉の数を並べ、`index = 0 … n-2` について「前半の合計と後半の合計の差」が最小になる最初の `index` を選び、`children.slice(0, index + 1)` を左にする。子が 0〜1 個のときは全部が左。縦は、片側の高さ = 葉の数 × 行の間隔。全体の高さ = `max(左, 右, 中央ノードの高さ) + 2 × CANVAS_PADDING`。低い側は差の半分だけ下げる。ノードの縦位置は、自分の子孫の葉が占める帯の中央。横は中央ノードから外へ順に置き、最後に全体を右へずらして最小の `x` を `CANVAS_PADDING` にする。`safeHref` は前後の空白を除き、`/^https?:\/\//i` に合うものだけ返す。トークンの `url` が `safeHref` で `null` になるものは `href: null` の普通の文字にする。
 
-- [ ] **Step 4: チェックポイント**
+- [x] **Step 4: チェックポイント**
 
 ---
 
