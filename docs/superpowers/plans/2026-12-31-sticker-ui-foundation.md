@@ -88,11 +88,11 @@ src/
 
 移植元は `../mindmap_tab/app/scripts/parser.js`。挙動はそれに合わせ、仕様書 7.2 に書かれた 3 点だけ変える（先頭の空行、文字位置、`\r`）。
 
-- [ ] **Step 1: `vitest.config.ts` を作り `npm install -D vitest@^2`。`npm test` が「テストなし」で終わることを確認**
+- [x] **Step 1: `vitest.config.ts` を作り `npm install -D vitest@^2`。`npm test` が「テストなし」で終わることを確認**
 
 `environment: 'node'`, `include: ['src/**/*.test.{ts,tsx}']`, プラグインは `@vitejs/plugin-react` のみ。
 
-- [ ] **Step 2: 失敗するテストを書く（`src/mindmap/parser.test.ts`）**
+- [x] **Step 2: 失敗するテストを書く（`src/mindmap/parser.test.ts`）**
 
 木を `[text, [children…]]` に直す補助 `shape(node)` をテスト内に置く。
 
@@ -148,13 +148,13 @@ it('exposes parent and source on nodes', () => {
 });
 ```
 
-- [ ] **Step 3: `npm test` で失敗を確認**（`parser.ts` が無い）
+- [x] **Step 3: `npm test` で失敗を確認**（`parser.ts` が無い）
 
-- [ ] **Step 4: `node.ts` に `parent` / `source` の読み取り口を足し、`parser.ts` を実装**
+- [x] **Step 4: `node.ts` に `parent` / `source` の読み取り口を足し、`parser.ts` を実装**
 
 決めごと: 行は `\n` で分け、各行の末尾の `\r` は捨てる。文字位置の計算は元の行の長さ（`\r` を含む）+ 1 を積む。「空でない」の判定と取り消し線の判定（`/^~~[^~]+~~$/`）は、行からタブと空白をすべて除いた文字列で行う。同じ段 → 前のノードの親に追加、浅い段 → その分だけ親をたどって追加（親が無ければ `null` を返す）、ちょうど 1 段深い → 前のノードの子、2 段以上深い → 無視。
 
-- [ ] **Step 5: チェックポイント** — `npm test`（全部 PASS）、`npm run type-check`、`npm run lint`
+- [x] **Step 5: チェックポイント** — `npm test`（全部 PASS）、`npm run type-check`、`npm run lint`
 
 ---
 
