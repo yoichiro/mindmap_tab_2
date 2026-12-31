@@ -55,7 +55,7 @@
   - `pickStartupMindmap(items: readonly Mindmap[], lastLoaded: number | null, enabled: boolean): string | null`
   - `lazyStorage(resolve: () => Storage): Pick<Storage, 'getItem' | 'setItem'>`（`resolve` を各メソッドの中で呼ぶ。`resolve` の例外はそのまま投げ、読み書き関数側が握る）
 
-- [ ] **Step 1: 失敗するテストを書く（`src/settings/settings.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/settings/settings.test.ts`）**
 
 既存テストのストレージの作り方にならう。追加するテスト:
 
@@ -80,12 +80,12 @@
   - `[{id:'a',created:20},{id:'b',created:20}]`, `20`, `true` → `'a'`（先頭側）
 - `lazyStorage`: `resolve` が投げる場合、`readSettings(lazyStorage(resolve))` は `DEFAULT_SETTINGS` と等しく、`readLastLoaded(...)` は `null`、`writeSetting(..., 'fontSize', 18)` は `false`、`writeLastLoaded(..., 5)` は投げない。`resolve` が正常なストレージを返す場合は `getItem` / `setItem` がそれに委譲される。`lazyStorage(resolve)` を作っただけでは `resolve` は呼ばれない。
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/settings/settings.test.ts`
 Expected: FAIL（新しい関数が未定義、`showLastMindmap` が無い）
 
-- [ ] **Step 3: `src/settings/settings.ts` を実装する**
+- [x] **Step 3: `src/settings/settings.ts` を実装する**
 
 - 値の文字列化は `String(value)`（数値・真偽値・`WingMode` すべてこれで v2 と同じ文字列になる）。
 - `readLastLoaded` は `Number(raw)` が有限かつ `> 0` のときだけその値。`raw` が `null` / 空文字のときは `null`（`Number('') === 0` に注意）。
@@ -93,12 +93,12 @@ Expected: FAIL（新しい関数が未定義、`showLastMindmap` が無い）
 - ファイル冒頭のコメント（「Read-only access…」）を読み書きの説明に直す。
 - `Settings` に項目が増えるので、`Settings` 型のオブジェクトを直接作っている既存コード・テストがあれば `showLastMindmap` を足して型エラーを解消する。
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors、新しい警告無し）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/settings/settings.ts src/settings/settings.test.ts  # plus any file touched only to add showLastMindmap
