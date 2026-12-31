@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mindmap } from '../data/mindmap';
-import { loadList, submitLogin } from './actions';
+import { createAutoSaver, DEFAULT_SAVE_DELAY_MS, loadList, submitDelete, submitLogin } from './actions';
 import type { AppAction } from './appState';
 import { MSG } from './messages';
 
@@ -70,6 +70,140 @@ describe('submitLogin', () => {
     expect(dispatched).toEqual([
       { type: 'loginSubmitted' },
       { type: 'loginFailed', message: 'Too many attempts. Please wait a moment and try again.' },
+    ]);
+  });
+});
+
+
+describe('createAutoSaver', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('debounces saves by delayMs and creates a new mindmap when openId is null', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const created: Mindmap = { id: 'new-1', content: 'Hello', created: 100, updated: 100 };
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(async () => created),
+      update: vi.fn(),
+      remove: vi.fn(),
+    };
+    const saver = createAutoSaver(store, dispatch, DEFAULT_SAVE_DELAY_MS);
+    saver.schedule(null, 'H');
+    saver.schedule(null, 'Hello');
+    expect(store.create).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(DEFAULT_SAVE_DELAY_MS);
+    expect(store.create).toHaveBeenCalledTimes(1);
+    expect(store.create).toHaveBeenCalledWith('Hello');
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([
+      { type: 'saveStarted' },
+      { type: 'saveCreated', item: created },
+    ]);
+  });
+
+  it('skips saving empty or whitespace-only drafts when openId is null', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const store = { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() };
+    const saver = createAutoSaver(store, dispatch, 100);
+    saver.schedule(null, '   \n\t  ');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.create).not.toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('uses resolvedId for follow-up edits that arrive while create is in flight', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    let resolveCreate!: (m: Mindmap) => void;
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(() => new Promise<Mindmap>(r => { resolveCreate = r; })),
+      update: vi.fn(async () => ({ updated: 200 })),
+      remove: vi.fn(),
+    };
+    const saver = createAutoSaver(store, dispatch, 100);
+    saver.schedule(null, 'First');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.create).toHaveBeenCalledWith('First');
+
+    // Edit arrives while create is still in flight
+    saver.schedule(null, 'Second');
+    resolveCreate({ id: 'id-1', content: 'First', created: 100, updated: 100 });
+    await saver.flush();
+
+    expect(store.create).toHaveBeenCalledTimes(1);
+    expect(store.update).toHaveBeenCalledWith('id-1', 'Second');
+  });
+
+  it('cancels pending timer and drops in-flight completion', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    let resolveUpdate!: (v: { updated: number }) => void;
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(() => new Promise<{ updated: number }>(r => { resolveUpdate = r; })),
+      remove: vi.fn(),
+    };
+    const saver = createAutoSaver(store, dispatch, 100);
+    saver.schedule('id-1', 'Text');
+    await vi.advanceTimersByTimeAsync(100);
+    saver.cancel();
+    resolveUpdate({ updated: 200 });
+    await Promise.resolve();
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([{ type: 'saveStarted' }]);
+  });
+
+  it('dispatches saveFailed on store error when not cancelled', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(() => Promise.reject(new Error('network'))),
+      remove: vi.fn(),
+    };
+    const saver = createAutoSaver(store, dispatch, 100);
+    saver.schedule('id-1', 'Text');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([
+      { type: 'saveStarted' },
+      { type: 'saveFailed' },
+    ]);
+  });
+});
+
+describe('submitDelete', () => {
+  it('dispatches deleteSubmitted and deleteSucceeded on success', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(async () => {}),
+    };
+    await submitDelete(store, 'id-1', 'My Map', dispatch);
+    expect(store.remove).toHaveBeenCalledWith('id-1');
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([
+      { type: 'deleteSubmitted' },
+      { type: 'deleteSucceeded', id: 'id-1', name: 'My Map' },
+    ]);
+  });
+
+  it('dispatches deleteFailed on error', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(() => Promise.reject(new Error('fail'))),
+    };
+    await submitDelete(store, 'id-1', 'My Map', dispatch);
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([
+      { type: 'deleteSubmitted' },
+      { type: 'deleteFailed', message: MSG.deleteFailed },
     ]);
   });
 });

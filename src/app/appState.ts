@@ -23,6 +23,12 @@ export interface LoginState {
   error: string | null;
 }
 
+export interface DeleteDialogState {
+  open: boolean;
+  busy: boolean;
+  error: string | null;
+}
+
 export interface AppState {
   auth: AuthState;
   list: ListState;
@@ -32,6 +38,8 @@ export interface AppState {
   status: StatusMessage;
   login: LoginState;
   loginEmail: string; // kept while the dialog is closed, forgotten on sign-out
+  deleteDialog: DeleteDialogState;
+  saving: boolean;
 }
 
 export type AppAction =
@@ -40,7 +48,17 @@ export type AppAction =
   | { type: 'listLoaded'; token: number; items: Mindmap[] }
   | { type: 'listFailed'; token: number }
   | { type: 'mindmapOpened'; id: string }
+  | { type: 'mindmapNewCreated' }
   | { type: 'contentChanged'; content: string }
+  | { type: 'saveStarted' }
+  | { type: 'saveCreated'; item: Mindmap }
+  | { type: 'saveUpdated'; id: string; content: string; updated: number }
+  | { type: 'saveFailed' }
+  | { type: 'deleteOpened' }
+  | { type: 'deleteClosed' }
+  | { type: 'deleteSubmitted' }
+  | { type: 'deleteSucceeded'; id: string; name: string }
+  | { type: 'deleteFailed'; message: string }
   | { type: 'loginOpened' }
   | { type: 'loginClosed' }
   | { type: 'loginEmailChanged'; email: string }
@@ -48,6 +66,7 @@ export type AppAction =
   | { type: 'loginFailed'; message: string };
 
 const closedLogin: LoginState = { open: false, busy: false, error: null };
+const closedDeleteDialog: DeleteDialogState = { open: false, busy: false, error: null };
 
 export const initialState: AppState = {
   auth: { kind: 'pending' },
@@ -58,6 +77,8 @@ export const initialState: AppState = {
   status: { text: MSG.preparing, busy: true },
   login: closedLogin,
   loginEmail: '',
+  deleteDialog: closedDeleteDialog,
+  saving: false,
 };
 
 const settled = (text: string): StatusMessage => ({ text, busy: false });
@@ -77,7 +98,13 @@ function resolveAuth(state: AppState, email: string | null): AppState {
   if (email === null) {
     if (auth.kind === 'signedIn') return signOut(state);
     if (auth.kind === 'signedOut') return state;
-    return { ...state, auth: { kind: 'signedOut' }, status: settled(MSG.signedOut) };
+    return {
+      ...state,
+      auth: { kind: 'signedOut' },
+      deleteDialog: closedDeleteDialog,
+      saving: false,
+      status: settled(MSG.signedOut),
+    };
   }
   if (auth.kind === 'signedIn' && auth.email === email) return state;
   // A different user replaces the current one: sign the old one out first.
@@ -86,15 +113,15 @@ function resolveAuth(state: AppState, email: string | null): AppState {
     ...base,
     auth: { kind: 'signedIn', email },
     login: closedLogin,
+    deleteDialog: closedDeleteDialog,
+    saving: false,
     status: { text: MSG.preparing, busy: true },
   };
 }
 
 // Whether a load result belongs to the load that is currently awaited.
 function isAwaited(state: AppState, token: number): boolean {
-  return (
-    state.auth.kind === 'signedIn' && state.list.kind === 'loading' && token === state.loadToken
-  );
+  return state.auth.kind !== 'pending' && state.list.kind === 'loading' && token === state.loadToken;
 }
 
 function openMindmap(state: AppState, id: string): AppState {
@@ -114,7 +141,7 @@ export function reduce(state: AppState, action: AppAction): AppState {
     case 'authResolved':
       return resolveAuth(state, action.email);
     case 'listLoadStarted':
-      if (state.auth.kind !== 'signedIn') return state;
+      if (state.auth.kind === 'pending') return state;
       return {
         ...state,
         list: { kind: 'loading' },
@@ -137,9 +164,82 @@ export function reduce(state: AppState, action: AppAction): AppState {
       return { ...state, list: { kind: 'failed' }, status: settled(MSG.loadFailed) };
     case 'mindmapOpened':
       return openMindmap(state, action.id);
+    case 'mindmapNewCreated':
+      return {
+        ...state,
+        openId: null,
+        content: '',
+        status: settled(MSG.newCreated),
+      };
     case 'contentChanged':
       if (action.content === state.content) return state;
       return { ...state, content: action.content };
+    case 'saveStarted':
+      return { ...state, saving: true, status: { text: MSG.saving, busy: true } };
+    case 'saveCreated': {
+      const existing = state.list.kind === 'loaded' ? state.list.items : [];
+      const items = sortByCreatedDesc([
+        action.item,
+        ...existing.filter(item => item.id !== action.item.id),
+      ]);
+      return {
+        ...state,
+        list: { kind: 'loaded', items },
+        openId: state.openId === null ? action.item.id : state.openId,
+        saving: false,
+        status: settled(MSG.saved),
+      };
+    }
+    case 'saveUpdated': {
+      const list: ListState =
+        state.list.kind === 'loaded'
+          ? {
+              kind: 'loaded',
+              items: state.list.items.map(item =>
+                item.id === action.id
+                  ? { ...item, content: action.content, updated: action.updated }
+                  : item
+              ),
+            }
+          : state.list;
+      return {
+        ...state,
+        list,
+        saving: false,
+        status: settled(MSG.saved),
+      };
+    }
+    case 'saveFailed':
+      return { ...state, saving: false, status: settled(MSG.saveFailed) };
+    case 'deleteOpened':
+      if (state.openId === null || state.deleteDialog.open) return state;
+      return { ...state, deleteDialog: { open: true, busy: false, error: null } };
+    case 'deleteClosed':
+      if (!state.deleteDialog.open || state.deleteDialog.busy) return state;
+      return { ...state, deleteDialog: closedDeleteDialog };
+    case 'deleteSubmitted':
+      if (!state.deleteDialog.open || state.deleteDialog.busy) return state;
+      return { ...state, deleteDialog: { open: true, busy: true, error: null } };
+    case 'deleteSucceeded': {
+      const list: ListState =
+        state.list.kind === 'loaded'
+          ? { kind: 'loaded', items: state.list.items.filter(item => item.id !== action.id) }
+          : state.list;
+      const closedOpen = state.openId === action.id;
+      return {
+        ...state,
+        list,
+        openId: closedOpen ? null : state.openId,
+        content: closedOpen ? '' : state.content,
+        deleteDialog: closedDeleteDialog,
+        status: settled(MSG.deleted(action.name)),
+      };
+    }
+    case 'deleteFailed':
+      return {
+        ...state,
+        deleteDialog: { open: true, busy: false, error: action.message },
+      };
     case 'loginOpened':
       if (state.auth.kind !== 'signedOut' || login.open) return state;
       return { ...state, login: { ...closedLogin, open: true } };

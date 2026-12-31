@@ -34,6 +34,8 @@ describe('start up and session', () => {
       content: '',
       status: { text: 'Getting things ready', busy: true },
       login: closedLogin,
+      deleteDialog: { open: false, busy: false, error: null },
+      saving: false,
     });
   });
 
@@ -147,9 +149,15 @@ describe('loading the list', () => {
     expect(s).toMatchObject({ openId: 'a', content: 'Old\n\tx' });
   });
 
-  it('does not start loading unless signed in', () => {
+  it('does not start loading while auth is pending, but loads when signed out', () => {
     expectIgnored(initialState, started);
-    expectIgnored(run(signedOut), started);
+    const s = run(signedOut, started);
+    expect(s).toMatchObject({
+      auth: { kind: 'signedOut' },
+      list: { kind: 'loading' },
+      loadToken: 1,
+      status: { text: MSG.loading, busy: true },
+    });
   });
 
   it('ignores results carrying an old token', () => {
@@ -159,14 +167,11 @@ describe('loading the list', () => {
     expectIgnored(s, { ...loaded, token: 3 }); // never issued
   });
 
-  it.each([{ kind: 'pending' } as const, { kind: 'signedOut' } as const])(
-    'ignores results arriving while the session is $kind',
-    auth => {
-      const s: AppState = { ...run(signedIn, started), auth };
-      expectIgnored(s, loaded);
-      expectIgnored(s, { type: 'listFailed', token: 1 });
-    }
-  );
+  it('ignores results arriving while the session is pending', () => {
+    const s: AppState = { ...run(signedIn, started), auth: { kind: 'pending' } };
+    expectIgnored(s, loaded);
+    expectIgnored(s, { type: 'listFailed', token: 1 });
+  });
 
   it('ignores a load that finishes after sign-out', () => {
     const s = run(signedIn, started, signedOut);
@@ -355,5 +360,108 @@ describe('login dialog', () => {
     expectIgnored(closed, { type: 'loginClosed' });
     expectIgnored(closed, { type: 'loginSubmitted' });
     expectIgnored(closed, { type: 'loginFailed', message: 'x' });
+  });
+});
+
+
+describe('creating, saving, and deleting mindmaps', () => {
+  it('resets openId and content on mindmapNewCreated', () => {
+    const s = run(signedIn, started, loaded, openA, { type: 'mindmapNewCreated' });
+    expect(s).toMatchObject({
+      openId: null,
+      content: '',
+      status: { text: MSG.newCreated, busy: false },
+    });
+  });
+
+  it('tracks saving lifecycle for create and update', () => {
+    const createdItem = mk('c', 'Created', 10);
+    const s1 = run(signedOut, { type: 'contentChanged', content: 'Created' }, { type: 'saveStarted' });
+    expect(s1).toMatchObject({ saving: true, status: { text: MSG.saving, busy: true } });
+
+    const s2 = reduce(s1, { type: 'saveCreated', item: createdItem });
+    expect(s2).toMatchObject({
+      saving: false,
+      openId: 'c',
+      list: { kind: 'loaded', items: [createdItem] },
+      status: { text: MSG.saved, busy: false },
+    });
+
+    const s3 = reduce(s2, { type: 'saveUpdated', id: 'c', content: 'Updated', updated: 20 });
+    expect(s3).toMatchObject({
+      saving: false,
+      list: { kind: 'loaded', items: [{ id: 'c', content: 'Updated', created: 10, updated: 20 }] },
+      status: { text: MSG.saved, busy: false },
+    });
+  });
+
+  it('deduplicates and sorts on saveCreated, and keeps openId if already set', () => {
+    const s = run(
+      signedIn,
+      started,
+      loaded,
+      openA,
+      { type: 'saveCreated', item: mk('b', 'Updated B', 2) },
+      { type: 'saveCreated', item: mk('c', 'Newest', 5) }
+    );
+    expect(s.openId).toBe('a');
+    if (s.list.kind === 'loaded') {
+      expect(s.list.items.map(i => i.id)).toEqual(['c', 'b', 'a']);
+    }
+  });
+
+  it('clears saving and sets failure status on saveFailed while preserving content', () => {
+    const s = run(signedOut, { type: 'contentChanged', content: 'keep me' }, { type: 'saveStarted' }, { type: 'saveFailed' });
+    expect(s).toMatchObject({
+      saving: false,
+      content: 'keep me',
+      status: { text: MSG.saveFailed, busy: false },
+    });
+  });
+
+  it('manages delete dialog open, close, submit, succeed, and fail', () => {
+    // Cannot open when openId is null
+    expectIgnored(run(signedIn, started, loaded), { type: 'deleteOpened' });
+
+    const opened = run(signedIn, started, loaded, openA, { type: 'deleteOpened' });
+    expect(opened.deleteDialog).toEqual({ open: true, busy: false, error: null });
+
+    // Close when not busy
+    expect(reduce(opened, { type: 'deleteClosed' }).deleteDialog.open).toBe(false);
+
+    // Submit makes it busy and blocks close
+    const submitted = reduce(opened, { type: 'deleteSubmitted' });
+    expect(submitted.deleteDialog).toEqual({ open: true, busy: true, error: null });
+    expectIgnored(submitted, { type: 'deleteClosed' });
+
+    // Fail sets error and clears busy
+    const failed = reduce(submitted, { type: 'deleteFailed', message: 'boom' });
+    expect(failed.deleteDialog).toEqual({ open: true, busy: false, error: 'boom' });
+
+    // Succeed removes item, closes dialog, clears openId & content
+    const succeeded = reduce(submitted, { type: 'deleteSucceeded', id: 'a', name: 'Old' });
+    expect(succeeded).toMatchObject({
+      openId: null,
+      content: '',
+      deleteDialog: { open: false, busy: false, error: null },
+      status: { text: MSG.deleted('Old'), busy: false },
+    });
+    if (succeeded.list.kind === 'loaded') {
+      expect(succeeded.list.items.map(i => i.id)).toEqual(['b']);
+    }
+  });
+
+  it('resets deleteDialog and saving on signOut', () => {
+    const s = run(
+      signedIn,
+      started,
+      loaded,
+      openA,
+      { type: 'saveStarted' },
+      { type: 'deleteOpened' },
+      signedOut
+    );
+    expect(s.saving).toBe(false);
+    expect(s.deleteDialog).toEqual({ open: false, busy: false, error: null });
   });
 });

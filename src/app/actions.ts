@@ -43,3 +43,112 @@ export async function submitLogin(
     dispatch({ type: 'loginFailed', message: loginErrorMessage(error) });
   }
 }
+
+
+export const DEFAULT_SAVE_DELAY_MS = 800;
+
+export interface AutoSaver {
+  schedule(openId: string | null, content: string): void;
+  flush(): Promise<void>;
+  cancel(): void;
+}
+
+/**
+ * Debounces editor saves and serializes in-flight writes so rapid edits during
+ * creation update the newly created record instead of creating duplicates.
+ */
+export function createAutoSaver(
+  store: MindmapStore,
+  dispatch: Dispatch<AppAction>,
+  delayMs = DEFAULT_SAVE_DELAY_MS
+): AutoSaver {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let cancelled = false;
+  let pending: { openId: string | null; content: string } | null = null;
+  let inFlight: Promise<void> | null = null;
+  let resolvedId: string | null = null;
+
+  const clearTimer = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+
+  const runSave = async () => {
+    if (cancelled || !pending) return;
+    const { openId, content } = pending;
+    pending = null;
+    const targetId = openId ?? resolvedId;
+
+    if (targetId === null && content.trim() === '') return;
+
+    dispatch({ type: 'saveStarted' });
+    try {
+      if (targetId === null) {
+        const item = await store.create(content);
+        if (cancelled) return;
+        resolvedId = item.id;
+        dispatch({ type: 'saveCreated', item });
+      } else {
+        const { updated } = await store.update(targetId, content);
+        if (cancelled) return;
+        dispatch({ type: 'saveUpdated', id: targetId, content, updated });
+      }
+    } catch {
+      if (!cancelled) dispatch({ type: 'saveFailed' });
+    }
+  };
+
+  const kick = () => {
+    if (inFlight) return inFlight;
+    const loop = async () => {
+      while (!cancelled && pending) {
+        await runSave();
+      }
+    };
+    inFlight = loop().finally(() => {
+      inFlight = null;
+    });
+    return inFlight;
+  };
+
+  return {
+    schedule(openId, content) {
+      if (cancelled) return;
+      if (openId !== null) resolvedId = openId;
+      pending = { openId, content };
+      clearTimer();
+      timer = setTimeout(() => {
+        timer = null;
+        void kick();
+      }, delayMs);
+    },
+    async flush() {
+      clearTimer();
+      if (cancelled) return;
+      await kick();
+    },
+    cancel() {
+      cancelled = true;
+      pending = null;
+      clearTimer();
+    },
+  };
+}
+
+/** Deletes a mindmap and dispatches the resulting state transitions. */
+export async function submitDelete(
+  store: MindmapStore,
+  id: string,
+  name: string,
+  dispatch: Dispatch<AppAction>
+): Promise<void> {
+  dispatch({ type: 'deleteSubmitted' });
+  try {
+    await store.remove(id);
+    dispatch({ type: 'deleteSucceeded', id, name });
+  } catch {
+    dispatch({ type: 'deleteFailed', message: MSG.deleteFailed });
+  }
+}
