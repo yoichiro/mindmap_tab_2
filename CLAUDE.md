@@ -8,8 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The original Manifest V2 extension lives in `../mindmap_tab`. It is a read-only reference, not a specification to reproduce.
 
-- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`, `docs/superpowers/specs/2026-12-31-crud-local-storage-and-node-jump-design.md`, `docs/superpowers/specs/2026-12-31-edit-menu-copy-and-export-design.md`
-- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`, `docs/superpowers/plans/2026-12-31-crud-local-storage-and-node-jump.md`, `docs/superpowers/plans/2026-12-31-edit-menu-copy-and-export.md`
+- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`, `docs/superpowers/specs/2026-12-31-crud-local-storage-and-node-jump-design.md`, `docs/superpowers/specs/2026-12-31-edit-menu-copy-and-export-design.md`, `docs/superpowers/specs/2026-12-31-settings-menu-design.md`
+- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`, `docs/superpowers/plans/2026-12-31-crud-local-storage-and-node-jump.md`, `docs/superpowers/plans/2026-12-31-edit-menu-copy-and-export.md`, `docs/superpowers/plans/2026-12-31-settings-menu.md`
 - How to add a feature: see section 10.3 of the spec.
 
 ## Commands
@@ -30,7 +30,7 @@ npm run format       # prettier --write on src
 - `mindmap/` — parsing, layout and SVG drawing, plus copy formatters (`exportText.ts`) and PNG/JPEG export (`exportImage.ts`)
 - `editor/` — the textarea editor and its text operations
 - `data/` — the mindmap type and store implementations (Firestore and `chrome.storage.local`)
-- `settings/` — reads user settings from `localStorage`
+- `settings/` — reads and writes user settings in `localStorage`
 - `app/` — the screen (`AppView`), its state and the wiring (`App`)
 - `contexts/`, `firebase/` — authentication and Firebase setup
 - `background/` — service worker: opens the app tab
@@ -45,6 +45,7 @@ Real user data already exists, so changes to storage need a migration path.
 - Documents: `users/{uid}/mindmaps/{autoId}` with `content` (string), `created`, `updated`.
 - Signed-out local storage: `chrome.storage.local` uses the v2 `contentMap` key (`Record<string, { content: string; created: number; updated: number }>`), preserving compatibility with existing v2 local data.
 - The mindmap title is the first line of `content`.
+- Settings are stored in `localStorage` under the v2 keys as strings: `fontSize`, `wingMode`, `lineColorMode`, `filterStrikeThrough`, `showLastMindmapMode`, and `lastLoaded` (the `created` time of the last opened mindmap).
 
 ## Manifest V3 constraints
 

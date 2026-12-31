@@ -6,7 +6,7 @@ import { AppView } from '../app/AppView';
 import { loginErrorMessage } from '../app/authErrors';
 import { mindmapName, type Mindmap } from '../data/mindmap';
 import { MSG } from '../app/messages';
-import { DEFAULT_SETTINGS } from '../settings/settings';
+import { applySetting, DEFAULT_SETTINGS } from '../settings/settings';
 import { Button } from '../ui/Button';
 import styles from './Preview.module.css';
 
@@ -107,6 +107,8 @@ const fakeSignIn = (_: string, password: string) =>
 function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
   const [state, dispatch] = useReducer(reduce, start);
   const [retries, setRetries] = useState(0);
+  // Kept in memory only, so the preview never touches localStorage.
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   const retry = () => {
     const token = state.loadToken + 1;
@@ -135,7 +137,10 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
       <div className={styles.app}>
         <AppView
           state={state}
-          settings={DEFAULT_SETTINGS}
+          settings={settings}
+          onSettingChange={(key, value) =>
+            setSettings(current => applySetting(current, key, value))
+          }
           onContentChange={content => dispatch({ type: 'contentChanged', content })}
           onOpenMindmap={id => dispatch({ type: 'mindmapOpened', id })}
           onRetry={retry}

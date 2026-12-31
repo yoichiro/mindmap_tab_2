@@ -7,10 +7,18 @@ import { mindmapName } from '../data/mindmap';
 import type { MindmapStore } from '../data/store';
 import { logout, signInWithEmail } from '../firebase/auth';
 import { db } from '../firebase/config';
-import { readSettings } from '../settings/settings';
+import {
+  applySetting,
+  lazyStorage,
+  readLastLoaded,
+  readSettings,
+  writeLastLoaded,
+  writeSetting,
+} from '../settings/settings';
 import { createAutoSaver, loadList, submitDelete, submitLogin, type AutoSaver } from './actions';
-import { initialState, reduce } from './appState';
+import { createInitialState, openMindmapCreated, reduce } from './appState';
 import { AppView } from './AppView';
+import { MSG } from './messages';
 
 const signOut = () => {
   logout().catch(error => console.error('Sign out failed:', error));
@@ -21,13 +29,19 @@ const localStorageArea =
     ? chrome.storage.local
     : createMemoryStorageArea();
 
+// Reading window.localStorage itself can throw, so it is resolved on each access.
+const storage = lazyStorage(() => window.localStorage);
+
 function MainContent() {
   const { currentUser, loading } = useAuth();
-  const [state, dispatch] = useReducer(reduce, initialState);
-  // Reading window.localStorage itself can throw, so it happens inside getItem.
-  const [settings] = useState(() =>
-    readSettings({ getItem: key => window.localStorage.getItem(key) })
+  // The startup values are fixed here: turning the setting on later opens nothing.
+  const [state, dispatch] = useReducer(reduce, undefined, () =>
+    createInitialState({
+      lastLoaded: readLastLoaded(storage),
+      enabled: readSettings(storage).showLastMindmap,
+    })
   );
+  const [settings, setSettings] = useState(() => readSettings(storage));
   const uid = currentUser?.uid;
   const email = currentUser ? (currentUser.email ?? '') : null;
   const { loadToken } = state;
@@ -83,10 +97,23 @@ function MainContent() {
     };
   }, []);
 
+  // Remembers every mindmap that becomes open: picked, auto-opened or newly saved.
+  const openCreated = openMindmapCreated(state);
+  useEffect(() => {
+    if (openCreated !== null) writeLastLoaded(storage, openCreated);
+  }, [openCreated]);
+
   return (
     <AppView
       state={state}
       settings={settings}
+      onSettingChange={(key, value) => {
+        const next = applySetting(settings, key, value);
+        if (next === settings) return;
+        const saved = writeSetting(storage, key, value);
+        setSettings(next);
+        if (!saved) dispatch({ type: 'statusNotified', text: MSG.settingsSaveFailed });
+      }}
       onContentChange={content => {
         dispatch({ type: 'contentChanged', content });
         autoSaverRef.current?.schedule(state.openId, content);

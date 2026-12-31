@@ -8,7 +8,7 @@ import { formatHtml, formatMarkdown, formatPlainText } from '../mindmap/exportTe
 import type { MeasureText } from '../mindmap/layout';
 import { MindmapView, type MindmapViewHandle } from '../mindmap/MindmapView';
 import { parse } from '../mindmap/parser';
-import type { Settings } from '../settings/settings';
+import { FONT_SIZES, type Settings } from '../settings/settings';
 import { AlertBanner } from '../ui/AlertBanner';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -27,6 +27,7 @@ export interface AppViewProps {
   state: AppState;
   settings: Settings;
   measure?: MeasureText;
+  onSettingChange: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   onContentChange: (content: string) => void;
   onOpenMindmap: (id: string) => void;
   onRetry: () => void;
@@ -96,6 +97,48 @@ function SessionItems({ auth, onLoginRequest, onLogout }: SessionItemsProps) {
   }
 }
 
+const WING_MODES = [
+  ['both', MSG.settingsWingBoth],
+  ['left', MSG.settingsWingLeft],
+  ['right', MSG.settingsWingRight],
+] as const;
+
+type SettingsItemsProps = Pick<AppViewProps, 'settings' | 'onSettingChange'>;
+
+function SettingsItems({ settings, onSettingChange }: SettingsItemsProps) {
+  const item = <K extends keyof Settings>(key: K, value: Settings[K], label: string | number) => (
+    <MenuItem
+      key={String(value)}
+      selected={settings[key] === value}
+      onSelect={() => onSettingChange(key, value)}
+    >
+      {label}
+    </MenuItem>
+  );
+
+  return (
+    <>
+      <MenuHeading>{MSG.settingsFontSize}</MenuHeading>
+      {FONT_SIZES.map(size => item('fontSize', size, size))}
+      <MenuSeparator />
+      <MenuHeading>{MSG.settingsWingMode}</MenuHeading>
+      {WING_MODES.map(([mode, label]) => item('wingMode', mode, label))}
+      <MenuSeparator />
+      <MenuHeading>{MSG.settingsLineColor}</MenuHeading>
+      {item('lineColorMode', true, MSG.settingsOn)}
+      {item('lineColorMode', false, MSG.settingsOff)}
+      <MenuSeparator />
+      <MenuHeading>{MSG.settingsStrikeThrough}</MenuHeading>
+      {item('filterStrikeThrough', false, MSG.settingsShow)}
+      {item('filterStrikeThrough', true, MSG.settingsHide)}
+      <MenuSeparator />
+      <MenuHeading>{MSG.settingsShowLast}</MenuHeading>
+      {item('showLastMindmap', true, MSG.settingsOn)}
+      {item('showLastMindmap', false, MSG.settingsOff)}
+    </>
+  );
+}
+
 interface LoginFormProps {
   email: string;
   onEmailChange: (email: string) => void;
@@ -160,6 +203,7 @@ export function AppView({
   state,
   settings,
   measure,
+  onSettingChange,
   onContentChange,
   onOpenMindmap,
   onRetry,
@@ -175,6 +219,7 @@ export function AppView({
   onNotify,
 }: AppViewProps) {
   const { auth, list, openId, content, status, login, loginEmail, deleteDialog } = state;
+  const { autoOpens } = state;
   const editor = useRef<EditorHandle>(null);
   const mindmapRef = useRef<MindmapViewHandle>(null);
   const [selections, setSelections] = useState(0);
@@ -190,6 +235,11 @@ export function AppView({
   useEffect(() => {
     if (selections > 0) editor.current?.jumpTo(0);
   }, [selections]);
+
+  // A mindmap opened at startup behaves like one picked from History.
+  useEffect(() => {
+    if (autoOpens > 0) editor.current?.jumpTo(0);
+  }, [autoOpens]);
 
   useEffect(() => {
     if (focusRequests > 0) editor.current?.focus();
@@ -293,6 +343,9 @@ export function AppView({
           <MenuItem disabled={openId === null || deleteDialog.busy} onSelect={onDeleteRequest}>
             {MSG.deleteMenu}
           </MenuItem>
+        </Menu>
+        <Menu label={MSG.settingsMenu}>
+          <SettingsItems settings={settings} onSettingChange={onSettingChange} />
         </Menu>
         <span className={styles.grow} />
         <Menu label={MSG.sessionMenu} align="end">

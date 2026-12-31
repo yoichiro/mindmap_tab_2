@@ -64,6 +64,20 @@ describe('wording', () => {
       exportedPng: 'Exported as PNG',
       exportedJpeg: 'Exported as JPEG',
       exportFailed: 'Could not export image',
+      settingsMenu: 'Settings',
+      settingsFontSize: 'Font Size',
+      settingsWingMode: 'Wing Mode',
+      settingsWingBoth: 'Both',
+      settingsWingLeft: 'Left Only',
+      settingsWingRight: 'Right Only',
+      settingsLineColor: 'Line Color',
+      settingsStrikeThrough: 'Strike Through Text',
+      settingsShowLast: 'Open Last Mindmap at Startup',
+      settingsOn: 'On',
+      settingsOff: 'Off',
+      settingsShow: 'Show',
+      settingsHide: 'Hide',
+      settingsSaveFailed: 'Could not save settings',
     });
   });
 });

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Mindmap } from '../data/mindmap';
 import type { MindmapViewHandle, MindmapViewProps } from '../mindmap/MindmapView';
-import { DEFAULT_SETTINGS } from '../settings/settings';
+import { DEFAULT_SETTINGS, type Settings } from '../settings/settings';
 import { AppAction, AppState, initialState, reduce } from './appState';
 import { AppView } from './AppView';
 import { formatDateTime } from './formatDate';
@@ -21,11 +21,12 @@ vi.mock('../mindmap/MindmapView', async importOriginal => {
 });
 
 const noop = () => {};
-const view = (appState: AppState) =>
+const view = (appState: AppState, settings: Settings = DEFAULT_SETTINGS) =>
   renderToStaticMarkup(
     <AppView
       state={appState}
-      settings={DEFAULT_SETTINGS}
+      settings={settings}
+      onSettingChange={noop}
       measure={text => text.length * 10}
       onContentChange={noop}
       onOpenMindmap={noop}
@@ -58,19 +59,20 @@ const loaded: AppAction = { type: 'listLoaded', token: 1, items };
 const open: AppAction = { type: 'loginOpened' };
 const submitted: AppAction = { type: 'loginSubmitted' };
 
-/** The markup of one of the three menus. */
-const menu = (out: string, index: 0 | 1 | 2) =>
+/** The markup of one of the four menus. */
+const menu = (out: string, index: 0 | 1 | 2 | 3) =>
   out.split('role="menu"')[index + 1].split('</header>')[0];
 const history = (out: string) => menu(out, 0).split(/<button[^>]*aria-haspopup/)[0];
 const editMenu = (out: string) => menu(out, 1).split(/<button[^>]*aria-haspopup/)[0];
-const session = (out: string) => menu(out, 2);
+const settingsMenu = (out: string) => menu(out, 2).split(/<button[^>]*aria-haspopup/)[0];
+const session = (out: string) => menu(out, 3);
 const dialogs = (out: string) => out.match(/<dialog[\s\S]*?<\/dialog>/g) ?? [];
 const loginDialog = (out: string) => dialogs(out)[0]!;
 const deleteDialog = (out: string) => dialogs(out)[1]!;
 const footer = (out: string) => /<footer[\s\S]*<\/footer>/.exec(out)![0];
 const buttons = (out: string) => out.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
 
-it('always shows the frame: title, both menus and the status line', () => {
+it('always shows the frame: title, the menus and the status line', () => {
   const out = view(initialState);
   expect(out).toContain('Mindmap Tab');
   expect(out).toContain('History');
@@ -78,7 +80,7 @@ it('always shows the frame: title, both menus and the status line', () => {
   expect(out).toContain('Session');
   expect(out).toContain('Getting things ready');
   expect(out).toContain('Checking…');
-  for (const later of ['Layout', 'Settings']) expect(out).not.toContain(`>${later}<`); // menus that come later are not rendered
+  expect(out).not.toContain('>Layout<'); // menus that come later are not rendered
 });
 
 it('signed out: offers login and an empty history', () => {
@@ -210,7 +212,12 @@ describe('session menu', () => {
 
 it('opens the session menu towards the inside of the window', () => {
   const aligns = view(initialState).match(/data-align="[a-z]+"/g);
-  expect(aligns).toEqual(['data-align="start"', 'data-align="start"', 'data-align="end"']);
+  expect(aligns).toEqual([
+    'data-align="start"',
+    'data-align="start"',
+    'data-align="start"',
+    'data-align="end"',
+  ]);
 });
 
 describe('failure banner', () => {
@@ -435,5 +442,80 @@ describe('mindmap node click', () => {
     view(state(signedOut, { type: 'contentChanged', content: 'Root\n\tChild' }));
     expect(mindmapViewProps).toHaveBeenCalled();
     expect(typeof mindmapViewProps.mock.calls[0][0].onNodeClick).toBe('function');
+  });
+});
+
+describe('settings menu', () => {
+  const checked = (appState: AppState, settings?: Settings) =>
+    buttons(settingsMenu(view(appState, settings)))
+      .filter(button => button.includes('aria-checked="true"'))
+      .map(button => button.replace(/<[^>]*>/g, ''));
+
+  it('sits between the Edit and Session menus', () => {
+    const labels = view(initialState)
+      .match(/<button[^>]*aria-haspopup="menu"[^>]*>[^<]*/g)!
+      .map(tag => tag.replace(/^<[^>]*>/, ''));
+    expect(labels).toEqual(['History', 'Edit', 'Settings', 'Session']);
+  });
+
+  it('orders the headings, items and separators', () => {
+    const out = settingsMenu(view(state(signedOut)));
+    const entries = out
+      .match(/<hr|<div role="presentation"[^>]*>[^<]*|<button[^>]*>[^<]*/g)!
+      .map(tag => (tag.startsWith('<div') ? '# ' : '') + tag.replace(/^<[^>]*>/, ''));
+    expect(entries).toEqual([
+      '# Font Size',
+      '10',
+      '12',
+      '14',
+      '16',
+      '18',
+      '24',
+      '36',
+      '<hr',
+      '# Wing Mode',
+      'Both',
+      'Left Only',
+      'Right Only',
+      '<hr',
+      '# Line Color',
+      'On',
+      'Off',
+      '<hr',
+      '# Strike Through Text',
+      'Show',
+      'Hide',
+      '<hr',
+      '# Open Last Mindmap at Startup',
+      'On',
+      'Off',
+    ]);
+  });
+
+  it.each([
+    ['before sign-in is known', initialState],
+    ['signed out', state(signedOut)],
+  ])('offers only enabled radio items %s', (_, appState) => {
+    const items = buttons(settingsMenu(view(appState)));
+    expect(items).toHaveLength(16);
+    for (const item of items) {
+      expect(item).toContain('role="menuitemradio"');
+      expect(item).not.toContain('disabled');
+    }
+  });
+
+  it('marks the default values', () => {
+    expect(checked(initialState)).toEqual(['14', 'Both', 'Off', 'Show', 'Off']);
+  });
+
+  it('moves the marks with the settings', () => {
+    const changed: Settings = {
+      fontSize: 36,
+      wingMode: 'right',
+      lineColorMode: true,
+      filterStrikeThrough: true,
+      showLastMindmap: true,
+    };
+    expect(checked(initialState, changed)).toEqual(['36', 'Right Only', 'On', 'Hide', 'On']);
   });
 });
