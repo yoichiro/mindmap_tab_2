@@ -7,6 +7,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // Never inline assets: small font subsets would become data: URIs, which `font-src 'self'` blocks.
+    assetsInlineLimit: 0,
     rollupOptions: {
       input: {
         background: resolve(__dirname, 'src/background/background.ts'),
@@ -55,6 +57,12 @@ export default defineConfig({
         {
           src: 'assets/*',
           dest: 'assets'
+        },
+        {
+          // The bundled font's licence (SIL OFL 1.1) has to ship with it.
+          src: 'node_modules/@fontsource/zen-maru-gothic/LICENSE',
+          dest: 'licenses',
+          rename: 'ZenMaruGothic-OFL.txt'
         },
         {
           src: 'src/app/index.html',
