@@ -1,4 +1,5 @@
 import { Mindmap, mindmapName, sortByCreatedDesc } from '../data/mindmap';
+import { pickStartupMindmap } from '../settings/settings';
 import { MSG } from './messages';
 
 export interface StatusMessage {
@@ -29,6 +30,12 @@ export interface DeleteDialogState {
   error: string | null;
 }
 
+/** What is needed to open the last mindmap once the first list arrives. */
+export interface StartupOpen {
+  lastLoaded: number | null;
+  enabled: boolean;
+}
+
 export interface AppState {
   auth: AuthState;
   list: ListState;
@@ -40,6 +47,8 @@ export interface AppState {
   loginEmail: string; // kept while the dialog is closed, forgotten on sign-out
   deleteDialog: DeleteDialogState;
   saving: boolean;
+  startup: StartupOpen | null; // the one-shot right to auto-open; null once used up or lost
+  autoOpens: number; // tells the view that a mindmap was opened automatically
 }
 
 export type AppAction =
@@ -80,7 +89,13 @@ export const initialState: AppState = {
   loginEmail: '',
   deleteDialog: closedDeleteDialog,
   saving: false,
+  startup: null,
+  autoOpens: 0,
 };
+
+export function createInitialState(startup: StartupOpen | null): AppState {
+  return { ...initialState, startup };
+}
 
 const settled = (text: string): StatusMessage => ({ text, busy: false });
 
@@ -117,6 +132,7 @@ function resolveAuth(state: AppState, email: string | null): AppState {
       : auth.kind === 'signedOut'
         ? {
             ...state,
+            startup: null,
             list: { kind: 'idle' as const },
             openId: null,
             content: state.openId !== null ? '' : state.content,
@@ -148,6 +164,25 @@ function openMindmap(state: AppState, id: string): AppState {
   return { ...state, openId: id, content: item.content, status: settled(text) };
 }
 
+// Consumes the right to auto-open, whether or not anything gets opened.
+function openAtStartup(state: AppState): AppState {
+  const { startup, list } = state;
+  if (startup === null) return state;
+  const spent = { ...state, startup: null };
+  // Never replace what the user has already opened or typed.
+  if (list.kind !== 'loaded' || state.openId !== null || state.content !== '') return spent;
+  const id = pickStartupMindmap(list.items, startup.lastLoaded, startup.enabled);
+  return id === null ? spent : { ...openMindmap(spent, id), autoOpens: state.autoOpens + 1 };
+}
+
+/** The `created` time of the open mindmap, or null when it is not known. */
+export function openMindmapCreated(state: AppState): number | null {
+  const { list, openId } = state;
+  if (openId === null || list.kind !== 'loaded') return null;
+  const created = list.items.find(item => item.id === openId)?.created ?? 0;
+  return created > 0 ? created : null;
+}
+
 export function reduce(state: AppState, action: AppAction): AppState {
   const { login } = state;
   switch (action.type) {
@@ -165,27 +200,30 @@ export function reduce(state: AppState, action: AppAction): AppState {
       if (!isAwaited(state, action.token)) return state;
       const count = action.items.length;
       // openId is kept even if the reloaded list no longer has that id.
-      return {
+      return openAtStartup({
         ...state,
         list: { kind: 'loaded', items: sortByCreatedDesc(action.items) },
         status: settled(count === 0 ? MSG.none : MSG.loaded(count)),
-      };
+      });
     }
     case 'listFailed':
       if (!isAwaited(state, action.token)) return state;
       return { ...state, list: { kind: 'failed' }, status: settled(MSG.loadFailed) };
-    case 'mindmapOpened':
-      return openMindmap(state, action.id);
+    case 'mindmapOpened': {
+      const opened = openMindmap(state, action.id);
+      return opened === state ? state : { ...opened, startup: null };
+    }
     case 'mindmapNewCreated':
       return {
         ...state,
         openId: null,
         content: '',
         status: settled(MSG.newCreated),
+        startup: null,
       };
     case 'contentChanged':
       if (action.content === state.content) return state;
-      return { ...state, content: action.content };
+      return { ...state, content: action.content, startup: null };
     case 'saveStarted':
       return { ...state, saving: true, status: { text: MSG.saving, busy: true } };
     case 'saveCreated': {
@@ -200,6 +238,7 @@ export function reduce(state: AppState, action: AppAction): AppState {
         openId: state.openId === null ? action.item.id : state.openId,
         saving: false,
         status: settled(MSG.saved),
+        startup: null,
       };
     }
     case 'saveUpdated': {

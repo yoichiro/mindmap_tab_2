@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Mindmap } from '../data/mindmap';
-import { AppAction, AppState, initialState, reduce } from './appState';
+import {
+  AppAction,
+  AppState,
+  createInitialState,
+  initialState,
+  openMindmapCreated,
+  reduce,
+} from './appState';
 import { MSG } from './messages';
 
 const mk = (id: string, content: string, created: number): Mindmap => ({
@@ -36,6 +43,8 @@ describe('start up and session', () => {
       login: closedLogin,
       deleteDialog: { open: false, busy: false, error: null },
       saving: false,
+      startup: null,
+      autoOpens: 0,
     });
   });
 
@@ -516,5 +525,132 @@ describe('creating, saving, and deleting mindmaps', () => {
     );
     expect(s2.saving).toBe(false);
     expect(s2.deleteDialog).toEqual({ open: false, busy: false, error: null });
+  });
+});
+
+describe('opening the last mindmap at startup', () => {
+  const startup = { lastLoaded: 20, enabled: true };
+  const armed = createInitialState(startup);
+  const lastItems = [
+    { id: 'a', content: 'Alpha', created: 10, updated: 0 },
+    { id: 'b', content: 'Beta', created: 20, updated: 0 },
+  ];
+  const from = (state: AppState, ...actions: AppAction[]): AppState =>
+    actions.reduce(reduce, state);
+  const boot = from(armed, signedOut, started);
+  const arrived: AppAction = { type: 'listLoaded', token: 1, items: lastItems };
+  const failed: AppAction = { type: 'listFailed', token: 1 };
+  const retried: AppAction = { type: 'listLoaded', token: 2, items: lastItems };
+  const type = (content: string): AppAction => ({ type: 'contentChanged', content });
+
+  const expectNothingOpened = (state: AppState) => {
+    expect(state.openId).toBeNull();
+    expect(state.autoOpens).toBe(0);
+    expect(state.startup).toBeNull();
+  };
+
+  it('arms only the state created for a startup', () => {
+    expect(armed).toEqual({ ...initialState, startup });
+    expect(initialState.startup).toBeNull();
+    expect(initialState.autoOpens).toBe(0);
+  });
+
+  it('opens the last mindmap on the first loaded list', () => {
+    const s = from(boot, arrived);
+    expect(s).toMatchObject({
+      openId: 'b',
+      content: 'Beta',
+      status: { text: MSG.opened('Beta'), busy: false },
+      autoOpens: 1,
+      startup: null,
+    });
+  });
+
+  it('opens nothing when the setting is off', () => {
+    const off = createInitialState({ lastLoaded: 20, enabled: false });
+    const s = from(off, signedOut, started, arrived);
+    expectNothingOpened(s);
+    expect(s.status.text).toBe(MSG.loaded(2));
+  });
+
+  it('opens nothing when no mindmap matches', () => {
+    const unmatched = createInitialState({ lastLoaded: 99, enabled: true });
+    const s = from(unmatched, signedOut, started, arrived);
+    expectNothingOpened(s);
+    expect(s.status.text).toBe(MSG.loaded(2));
+  });
+
+  it('keeps the right to open after a failed load', () => {
+    const s = from(boot, failed, started, retried);
+    expect(s).toMatchObject({ openId: 'b', autoOpens: 1, startup: null });
+  });
+
+  it('keeps the text typed before the list arrived', () => {
+    const s = from(boot, type('typing'), arrived);
+    expectNothingOpened(s);
+    expect(s.content).toBe('typing');
+  });
+
+  it('stays lost after the typed text is erased again', () => {
+    expectNothingOpened(from(boot, type('typing'), type(''), arrived));
+  });
+
+  it('is kept by a change to the same text', () => {
+    expect(from(boot, type('')).startup).toEqual(startup);
+  });
+
+  it('is used up even when the first list is empty', () => {
+    const empty: AppAction = { type: 'listLoaded', token: 1, items: [] };
+    expectNothingOpened(from(boot, empty, started, retried));
+  });
+
+  it('is not used up by a list that is not awaited', () => {
+    expect(from(boot, { type: 'listLoaded', token: 9, items: lastItems }).startup).toEqual(startup);
+  });
+
+  it('survives the first answer of the session check', () => {
+    expect(from(armed, signedOut).startup).toEqual(startup);
+    expect(from(armed, signedIn).startup).toEqual(startup);
+  });
+
+  it('is lost when the user signs in after a failed load', () => {
+    const s = from(boot, failed, signedIn, started, retried);
+    expectNothingOpened(s);
+    expect(s.list.kind).toBe('loaded');
+  });
+
+  it('is not re-armed by signing out and in again', () => {
+    const emptyFirst: AppAction = { type: 'listLoaded', token: 1, items: [] };
+    const relogged = from(armed, signedIn, started, emptyFirst, signedOut, signedIn, started);
+    const s = from(relogged, { type: 'listLoaded', token: relogged.loadToken, items: lastItems });
+    expectNothingOpened(s);
+    expect(s.list.kind).toBe('loaded');
+  });
+
+  it('is lost when a different user appears before any list', () => {
+    const s = from(armed, signedIn, { type: 'authResolved', email: 'z@b.c' });
+    expect(s.startup).toBeNull();
+  });
+
+  it('is lost on new, on the first save and on opening from the history', () => {
+    expect(from(boot, { type: 'mindmapNewCreated' }).startup).toBeNull();
+    expect(from(boot, { type: 'saveCreated', item: mk('c', 'C', 30) }).startup).toBeNull();
+    const listed: AppState = { ...boot, list: { kind: 'loaded', items: lastItems } };
+    expect(from(listed, { type: 'mindmapOpened', id: 'a' }).startup).toBeNull();
+  });
+
+  it('tells the created time of the open mindmap', () => {
+    expect(openMindmapCreated(from(boot, arrived))).toBe(20);
+    expect(openMindmapCreated(from(boot, { type: 'saveCreated', item: mk('c', 'C', 30) }))).toBe(30);
+  });
+
+  it('tells no created time when it is unknown', () => {
+    const opened = from(boot, arrived);
+    expect(openMindmapCreated(initialState)).toBeNull();
+    expect(openMindmapCreated({ ...opened, openId: 'zzz' })).toBeNull();
+    expect(openMindmapCreated({ ...opened, list: { kind: 'loading' } })).toBeNull();
+    const zero = from(boot, { type: 'saveCreated', item: mk('z', 'Z', 0) });
+    expect(zero.openId).toBe('z');
+    expect(openMindmapCreated(zero)).toBeNull();
   });
 });
