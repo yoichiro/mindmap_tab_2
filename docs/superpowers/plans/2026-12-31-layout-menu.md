@@ -432,7 +432,7 @@ git commit -m "Add layout state, ratio calculations, and localStorage persistenc
   - `MindmapViewProps.visible?: boolean`（既定 `true`）。`visible={false}` の間も `<MindmapSvg>` は描画し続け、`centerer.sync` に渡す `drawable` だけを `layout !== null && visible` にする。
   - `MSG` の新規 7 キー: `layoutMenu`, `layoutFocusMindmap`, `layoutFocusText`, `layoutMindmapOnly`, `layoutTextOnly`, `layoutResize`, `layoutSaveFailed`
 
-- [ ] **Step 1: 失敗するテストを書く（`centering.test.ts`, `MindmapView.test.tsx`, `messages.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`centering.test.ts`, `MindmapView.test.tsx`, `messages.test.ts`）**
 
 `src/mindmap/centering.test.ts` に追加:
 ```ts
@@ -472,12 +472,12 @@ git commit -m "Add layout state, ratio calculations, and localStorage persistenc
       layoutSaveFailed: 'Could not save layout',
 ```
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/mindmap/centering.test.ts src/mindmap/MindmapView.test.tsx src/app/messages.test.ts`
 Expected: FAIL（`visible` prop の型エラーまたは `MSG` キー不足）
 
-- [ ] **Step 3: `src/mindmap/MindmapView.tsx` と `src/app/messages.ts` を実装する**
+- [x] **Step 3: `src/mindmap/MindmapView.tsx` と `src/app/messages.ts` を実装する**
 
 `src/mindmap/MindmapView.tsx`:
 - `MindmapViewProps` に `/** False while the pane is hidden, so centering waits until it has a real size. */ visible?: boolean;` を追加。
@@ -495,12 +495,12 @@ Expected: FAIL（`visible` prop の型エラーまたは `MSG` キー不足）
   layoutSaveFailed: 'Could not save layout',
 ```
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors、新規警告 0）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/mindmap/MindmapView.tsx src/mindmap/MindmapView.test.tsx src/mindmap/centering.test.ts src/app/messages.ts src/app/messages.test.ts
