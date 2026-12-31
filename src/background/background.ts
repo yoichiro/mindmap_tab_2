@@ -17,32 +17,3 @@ chrome.action.onClicked.addListener(async () => {
     console.error('Error creating mindmap tab:', error);
   }
 });
-
-// Listen for messages from the mindmap app
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  console.log('Message received in background:', request);
-
-  switch (request.action) {
-    case 'getMindmapData':
-      // Get mindmap data from storage
-      chrome.storage.local.get(['mindmapData'], result => {
-        sendResponse({ data: result.mindmapData || {} });
-      });
-      return true; // Keep message channel open for async response
-
-    case 'saveMindmapData':
-      // Save mindmap data to storage
-      chrome.storage.local.set({ mindmapData: request.data }, () => {
-        sendResponse({ success: true });
-      });
-      return true;
-
-    case 'exportMindmapData':
-      // Handle export functionality if needed
-      sendResponse({ success: true });
-      return true;
-
-    default:
-      sendResponse({ error: 'Unknown action' });
-  }
-});

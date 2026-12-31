@@ -3,7 +3,8 @@
   "name": "Mindmap Tab",
   "version": "1.0.0",
   "description": "A Chrome extension for creating and managing mindmaps in your tabs",
-  "permissions": ["storage", "tabs"],
+  "minimum_chrome_version": "135",
+  "permissions": ["storage"],
   "host_permissions": [
     "https://*.firebaseapp.com/*",
     "https://*.googleapis.com/*"
@@ -26,13 +27,7 @@
   "background": {
     "service_worker": "background/background.js"
   },
-  "web_accessible_resources": [
-    {
-      "resources": ["assets/*", "app/*"],
-      "matches": ["<all_urls>"]
-    }
-  ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://*.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://*.googleapis.com; style-src 'self'; font-src 'self'; frame-ancestors 'none';"
   }
 }
