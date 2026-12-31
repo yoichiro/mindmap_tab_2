@@ -32,6 +32,8 @@ export interface MindmapViewProps {
   measure?: MeasureText;
   /** Identifies the open mindmap: a new value brings its centre node into view. */
   viewKey?: string;
+  /** False while the pane is hidden, so centering waits until it has a real size. */
+  visible?: boolean;
 }
 
 /** True when the pointer is on a scrollbar of the frame, which scrolls by itself. */
@@ -51,7 +53,7 @@ function onScrollbar(event: PointerEvent<HTMLDivElement>): boolean {
 }
 
 export const MindmapView = forwardRef<MindmapViewHandle, MindmapViewProps>(function MindmapView(
-  { source, settings, onNodeClick, measure, viewKey },
+  { source, settings, onNodeClick, measure, viewKey, visible = true },
   ref
 ) {
   const [canvasMeasure, setCanvasMeasure] = useState<MeasureText | null>(null);
@@ -78,7 +80,7 @@ export const MindmapView = forwardRef<MindmapViewHandle, MindmapViewProps>(funct
   useBrowserLayoutEffect(() => {
     const frame = frameRef.current!;
     const view = {
-      drawable: layout !== null,
+      drawable: layout !== null && visible,
       viewKey,
       content: JSON.stringify([source, settings]),
       fontsReady: loadedFonts?.source === source,

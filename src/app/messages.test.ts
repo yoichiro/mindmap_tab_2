@@ -78,6 +78,13 @@ describe('wording', () => {
       settingsShow: 'Show',
       settingsHide: 'Hide',
       settingsSaveFailed: 'Could not save settings',
+      layoutMenu: 'Layout',
+      layoutFocusMindmap: 'Focus on MindMap',
+      layoutFocusText: 'Focus on Text',
+      layoutMindmapOnly: 'MindMap only',
+      layoutTextOnly: 'Text only',
+      layoutResize: 'Resize editor and mindmap panes',
+      layoutSaveFailed: 'Could not save layout',
     });
   });
 });

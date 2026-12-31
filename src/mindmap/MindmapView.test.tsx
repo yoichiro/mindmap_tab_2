@@ -51,4 +51,17 @@ describe('MindmapView', () => {
     expect(out).not.toContain(HINT);
     expect(out).not.toContain('<svg');
   });
+
+  it('still renders the SVG while visible is false so image export works', () => {
+    const out = renderToStaticMarkup(
+      <MindmapView
+        source={'Camp\n\tTent'}
+        settings={DEFAULT_SETTINGS}
+        measure={measure}
+        visible={false}
+      />
+    );
+    expect(out).toContain('<svg');
+    expect(out).toContain('<title>Camp</title>');
+  });
 });

@@ -140,4 +140,12 @@ describe('createCenterer', () => {
     t.sync({ content: 'typed' });
     expect(t.frame).toEqual({ scrollLeft: 30, scrollTop: 40 });
   });
+
+  it('centres when a hidden frame becomes visible again', () => {
+    const t = setup();
+    t.sync({ drawable: false, viewKey: 'hidden-map' });
+    expect(t.frame).toEqual({ scrollLeft: 0, scrollTop: 0 });
+    t.sync({ drawable: true, viewKey: 'hidden-map' });
+    expect(t.frame).toEqual({ scrollLeft: 30, scrollTop: 40 });
+  });
 });
