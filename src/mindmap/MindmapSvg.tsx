@@ -1,4 +1,5 @@
 // Draws a laid-out mindmap as a self-contained SVG: every look is an attribute, no page CSS.
+import type { Ref } from 'react';
 import { BRANCH_COLORS, colors, FONT_FAMILY, shape } from '../ui/tokens';
 import {
   BASE_FONT_SIZE,
@@ -14,6 +15,7 @@ export interface MindmapSvgProps {
   title: string;
   lineColorMode: boolean;
   onNodeClick?: (position: number) => void;
+  svgRef?: Ref<SVGSVGElement>;
 }
 
 // Mockup pixel values, drawn at BASE_FONT_SIZE.
@@ -123,9 +125,10 @@ function drawNode(node: LaidOutNode, onNodeClick: MindmapSvgProps['onNodeClick']
   );
 }
 
-export function MindmapSvg({ layout, title, lineColorMode, onNodeClick }: MindmapSvgProps) {
+export function MindmapSvg({ layout, title, lineColorMode, onNodeClick, svgRef }: MindmapSvgProps) {
   return (
     <svg
+      ref={svgRef}
       xmlns="http://www.w3.org/2000/svg"
       width={layout.width}
       height={layout.height}

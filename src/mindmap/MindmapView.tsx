@@ -1,5 +1,13 @@
 // The map frame: parses and lays out the source, draws it, and lets the user drag it around.
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import { MSG } from '../app/messages';
 import { mindmapName } from '../data/mindmap';
 import type { Settings } from '../settings/settings';
@@ -12,6 +20,10 @@ import { createCanvasMeasurer, watchFonts } from './measure';
 import { MindmapSvg } from './MindmapSvg';
 import styles from './MindmapView.module.css';
 import { parse } from './parser';
+
+export interface MindmapViewHandle {
+  getSvgElement(): SVGSVGElement | null;
+}
 
 export interface MindmapViewProps {
   source: string;
@@ -38,11 +50,16 @@ function onScrollbar(event: PointerEvent<HTMLDivElement>): boolean {
   });
 }
 
-export function MindmapView({ source, settings, onNodeClick, measure, viewKey }: MindmapViewProps) {
+export const MindmapView = forwardRef<MindmapViewHandle, MindmapViewProps>(function MindmapView(
+  { source, settings, onNodeClick, measure, viewKey },
+  ref
+) {
   const [canvasMeasure, setCanvasMeasure] = useState<MeasureText | null>(null);
   // A new object for every load, so that the map is measured again with the loaded fonts.
   const [loadedFonts, setLoadedFonts] = useState<{ source: string } | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  useImperativeHandle(ref, () => ({ getSvgElement: () => svgRef.current }), []);
   const [centerer] = useState(createCenterer);
   const [panner] = useState(createPanner);
   const [dragging, setDragging] = useState(false);
@@ -116,6 +133,7 @@ export function MindmapView({ source, settings, onNodeClick, measure, viewKey }:
               title={mindmapName(source)}
               lineColorMode={settings.lineColorMode}
               onNodeClick={onNodeClick}
+              svgRef={svgRef}
             />
           ) : (
             <div className={styles.empty}>
@@ -127,4 +145,4 @@ export function MindmapView({ source, settings, onNodeClick, measure, viewKey }:
       )}
     </div>
   );
-}
+});

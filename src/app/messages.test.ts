@@ -50,6 +50,20 @@ describe('wording', () => {
       deleteFailed: 'Could not delete this mindmap. Please try again.',
       sessionMenu: 'Session',
       close: 'Close',
+      editBold: 'Bold',
+      editStrikeThrough: 'Strike Through',
+      copyPlainText: 'Copy as Plain Text',
+      copyMarkdown: 'Copy as Markdown',
+      copyHtml: 'Copy as HTML',
+      exportPng: 'Export as PNG',
+      exportJpeg: 'Export as JPEG',
+      copiedPlainText: 'Copied as plain text',
+      copiedMarkdown: 'Copied as Markdown',
+      copiedHtml: 'Copied as HTML',
+      copyFailed: 'Could not copy to clipboard',
+      exportedPng: 'Exported as PNG',
+      exportedJpeg: 'Exported as JPEG',
+      exportFailed: 'Could not export image',
     });
   });
 });

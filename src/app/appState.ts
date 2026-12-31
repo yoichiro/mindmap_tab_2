@@ -63,7 +63,8 @@ export type AppAction =
   | { type: 'loginClosed' }
   | { type: 'loginEmailChanged'; email: string }
   | { type: 'loginSubmitted' }
-  | { type: 'loginFailed'; message: string };
+  | { type: 'loginFailed'; message: string }
+  | { type: 'statusNotified'; text: string };
 
 const closedLogin: LoginState = { open: false, busy: false, error: null };
 const closedDeleteDialog: DeleteDialogState = { open: false, busy: false, error: null };
@@ -268,5 +269,7 @@ export function reduce(state: AppState, action: AppAction): AppState {
       // Also accepted while not busy: validation fails before anything is submitted.
       if (!login.open || (!login.busy && login.error === action.message)) return state;
       return { ...state, login: { open: true, busy: false, error: action.message } };
+    case 'statusNotified':
+      return { ...state, status: settled(action.text) };
   }
 }

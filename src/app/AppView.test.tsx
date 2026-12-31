@@ -357,7 +357,12 @@ describe('delete dialog', () => {
 
 describe('mindmap node click', () => {
   it('passes onNodeClick to MindmapView', () => {
-    const spy = vi.spyOn(MindmapViewModule, 'MindmapView');
+    const spy = vi.spyOn(
+      MindmapViewModule.MindmapView as unknown as {
+        render: (props: MindmapViewModule.MindmapViewProps) => unknown;
+      },
+      'render'
+    );
     view(state(signedOut, { type: 'contentChanged', content: 'Root\n\tChild' }));
     expect(spy).toHaveBeenCalled();
     expect(typeof spy.mock.calls[0][0].onNodeClick).toBe('function');

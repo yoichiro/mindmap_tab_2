@@ -90,6 +90,15 @@ describe('start up and session', () => {
     });
   });
 
+  it('sets a settled status message on statusNotified', () => {
+    const before = run(signedIn);
+    const s = reduce(before, { type: 'statusNotified', text: 'Copied as plain text' });
+    expect(s).toEqual({
+      ...before,
+      status: { text: 'Copied as plain text', busy: false },
+    });
+  });
+
   it('changes nothing when the same user is reported again', () => {
     expectIgnored(run(signedIn, started, loaded, openA), signedIn);
   });
