@@ -8,6 +8,8 @@ import {
   recordSaves,
   submitDelete,
   submitLogin,
+  submitPasswordReset,
+  submitSignUp,
 } from './actions';
 import type { AppAction } from './appState';
 import { MSG } from './messages';
@@ -378,5 +380,96 @@ describe('submitDelete', () => {
       isCurrent: () => current,
     });
     expect(dispatch.mock.calls.map(([a]) => a)).toEqual([{ type: 'deleteSubmitted' }]);
+  });
+});
+
+describe('submitSignUp', () => {
+  const run = async (
+    email: string,
+    password: string,
+    confirm: string,
+    signUp = vi.fn(async () => {})
+  ) => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    await submitSignUp(email, password, confirm, signUp, dispatch);
+    return { dispatched: dispatch.mock.calls.map(([action]) => action), signUp };
+  };
+
+  it.each([
+    ['', 'secret', 'secret'],
+    ['   ', 'secret', 'secret'],
+    ['a@b.c', '', ''],
+  ])('asks for credentials without signing up: "%s" / "%s"', async (email, password, confirm) => {
+    const { dispatched, signUp } = await run(email, password, confirm);
+    expect(dispatched).toEqual([{ type: 'loginFailed', message: MSG.missingCredentials }]);
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('rejects passwords shorter than MIN_PASSWORD_LENGTH', async () => {
+    const { dispatched, signUp } = await run('a@b.c', '12345', '12345');
+    expect(dispatched).toEqual([{ type: 'loginFailed', message: MSG.passwordTooShort }]);
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('rejects mismatched password confirmation', async () => {
+    const { dispatched, signUp } = await run('a@b.c', 'secret', 'other1');
+    expect(dispatched).toEqual([{ type: 'loginFailed', message: MSG.passwordsDoNotMatch }]);
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('trims email, submits, and leaves closing to authResolved', async () => {
+    const { dispatched, signUp } = await run('  a@b.c  ', 'secret', 'secret');
+    expect(signUp).toHaveBeenCalledWith('a@b.c', 'secret');
+    expect(dispatched).toEqual([{ type: 'loginSubmitted' }]);
+  });
+
+  it('maps Firebase sign-up errors', async () => {
+    const signUp = vi.fn(() => Promise.reject({ code: 'auth/email-already-in-use' }));
+    const { dispatched } = await run('a@b.c', 'secret', 'secret', signUp);
+    expect(dispatched).toEqual([
+      { type: 'loginSubmitted' },
+      { type: 'loginFailed', message: 'An account with that email already exists.' },
+    ]);
+  });
+});
+
+describe('submitPasswordReset', () => {
+  const run = async (email: string, sendReset = vi.fn(async () => {})) => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    await submitPasswordReset(email, sendReset, dispatch);
+    return { dispatched: dispatch.mock.calls.map(([action]) => action), sendReset };
+  };
+
+  it.each(['', '   '])('asks for an email address for "%s"', async email => {
+    const { dispatched, sendReset } = await run(email);
+    expect(dispatched).toEqual([{ type: 'loginFailed', message: MSG.missingEmail }]);
+    expect(sendReset).not.toHaveBeenCalled();
+  });
+
+  it('trims email and dispatches the neutral notice on success', async () => {
+    const { dispatched, sendReset } = await run('  a@b.c  ');
+    expect(sendReset).toHaveBeenCalledWith('a@b.c');
+    expect(dispatched).toEqual([
+      { type: 'loginSubmitted' },
+      { type: 'loginNoticeShown', message: MSG.resetEmailSent },
+    ]);
+  });
+
+  it('dispatches the same neutral notice for auth/user-not-found', async () => {
+    const sendReset = vi.fn(() => Promise.reject({ code: 'auth/user-not-found' }));
+    const { dispatched } = await run('nobody@b.c', sendReset);
+    expect(dispatched).toEqual([
+      { type: 'loginSubmitted' },
+      { type: 'loginNoticeShown', message: MSG.resetEmailSent },
+    ]);
+  });
+
+  it('maps other Firebase reset errors to loginFailed', async () => {
+    const sendReset = vi.fn(() => Promise.reject({ code: 'auth/network-request-failed' }));
+    const { dispatched } = await run('a@b.c', sendReset);
+    expect(dispatched).toEqual([
+      { type: 'loginSubmitted' },
+      { type: 'loginFailed', message: 'Could not connect. Please check your network and try again.' },
+    ]);
   });
 });

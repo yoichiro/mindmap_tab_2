@@ -18,10 +18,14 @@ export type ListState =
   | { kind: 'loaded'; items: Mindmap[] }
   | { kind: 'failed' };
 
+export type AuthDialogMode = 'signIn' | 'signUp' | 'reset';
+
 export interface LoginState {
   open: boolean;
+  mode: AuthDialogMode;
   busy: boolean;
   error: string | null;
+  notice: string | null;
 }
 
 export interface DeleteDialogState {
@@ -70,12 +74,20 @@ export type AppAction =
   | { type: 'deleteFailed'; message: string }
   | { type: 'loginOpened' }
   | { type: 'loginClosed' }
+  | { type: 'loginModeChanged'; mode: AuthDialogMode }
   | { type: 'loginEmailChanged'; email: string }
   | { type: 'loginSubmitted' }
   | { type: 'loginFailed'; message: string }
+  | { type: 'loginNoticeShown'; message: string }
   | { type: 'statusNotified'; text: string };
 
-const closedLogin: LoginState = { open: false, busy: false, error: null };
+const closedLogin: LoginState = {
+  open: false,
+  mode: 'signIn',
+  busy: false,
+  error: null,
+  notice: null,
+};
 const closedDeleteDialog: DeleteDialogState = { open: false, busy: false, error: null };
 
 export const initialState: AppState = {
@@ -298,16 +310,27 @@ export function reduce(state: AppState, action: AppAction): AppState {
     case 'loginClosed':
       if (!login.open || login.busy) return state;
       return { ...state, login: closedLogin };
+    case 'loginModeChanged':
+      if (!login.open || login.busy || login.mode === action.mode) return state;
+      return {
+        ...state,
+        login: { open: true, mode: action.mode, busy: false, error: null, notice: null },
+      };
     case 'loginEmailChanged':
       if (action.email === state.loginEmail) return state;
       return { ...state, loginEmail: action.email };
     case 'loginSubmitted':
       if (!login.open || login.busy) return state;
-      return { ...state, login: { open: true, busy: true, error: null } };
+      return { ...state, login: { ...login, busy: true, error: null, notice: null } };
     case 'loginFailed':
       // Also accepted while not busy: validation fails before anything is submitted.
-      if (!login.open || (!login.busy && login.error === action.message)) return state;
-      return { ...state, login: { open: true, busy: false, error: action.message } };
+      if (!login.open || (!login.busy && login.error === action.message && login.notice === null)) {
+        return state;
+      }
+      return { ...state, login: { ...login, busy: false, error: action.message, notice: null } };
+    case 'loginNoticeShown':
+      if (!login.open) return state;
+      return { ...state, login: { ...login, busy: false, error: null, notice: action.message } };
     case 'statusNotified':
       return { ...state, status: settled(action.text) };
   }

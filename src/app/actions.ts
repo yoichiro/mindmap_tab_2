@@ -2,7 +2,12 @@
 import type { Dispatch } from 'react';
 import type { MindmapStore } from '../data/store';
 import type { AppAction } from './appState';
-import { loginErrorMessage } from './authErrors';
+import {
+  isUserNotFoundError,
+  loginErrorMessage,
+  passwordResetErrorMessage,
+  signUpErrorMessage,
+} from './authErrors';
 import { MSG } from './messages';
 
 /** Reads the list for the load identified by the token. Returns a function that drops the result. */
@@ -41,6 +46,61 @@ export async function submitLogin(
     await signIn(email, password);
   } catch (error) {
     dispatch({ type: 'loginFailed', message: loginErrorMessage(error) });
+  }
+}
+
+export const MIN_PASSWORD_LENGTH = 6;
+
+/** Validates and submits account creation; authResolved closes the dialog on success. */
+export async function submitSignUp(
+  email: string,
+  password: string,
+  confirmPassword: string,
+  signUp: (email: string, password: string) => Promise<unknown>,
+  dispatch: Dispatch<AppAction>
+): Promise<void> {
+  const trimmed = email.trim();
+  if (!trimmed || !password) {
+    dispatch({ type: 'loginFailed', message: MSG.missingCredentials });
+    return;
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    dispatch({ type: 'loginFailed', message: MSG.passwordTooShort });
+    return;
+  }
+  if (password !== confirmPassword) {
+    dispatch({ type: 'loginFailed', message: MSG.passwordsDoNotMatch });
+    return;
+  }
+  dispatch({ type: 'loginSubmitted' });
+  try {
+    await signUp(trimmed, password);
+  } catch (error) {
+    dispatch({ type: 'loginFailed', message: signUpErrorMessage(error) });
+  }
+}
+
+/** Sends a password reset email and shows a neutral confirmation notice. */
+export async function submitPasswordReset(
+  email: string,
+  sendReset: (email: string) => Promise<unknown>,
+  dispatch: Dispatch<AppAction>
+): Promise<void> {
+  const trimmed = email.trim();
+  if (!trimmed) {
+    dispatch({ type: 'loginFailed', message: MSG.missingEmail });
+    return;
+  }
+  dispatch({ type: 'loginSubmitted' });
+  try {
+    await sendReset(trimmed);
+    dispatch({ type: 'loginNoticeShown', message: MSG.resetEmailSent });
+  } catch (error) {
+    if (isUserNotFoundError(error)) {
+      dispatch({ type: 'loginNoticeShown', message: MSG.resetEmailSent });
+      return;
+    }
+    dispatch({ type: 'loginFailed', message: passwordResetErrorMessage(error) });
   }
 }
 

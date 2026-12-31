@@ -24,7 +24,7 @@ const signedIn: AppAction = { type: 'authResolved', email: 'a@b.c' };
 const started: AppAction = { type: 'listLoadStarted' };
 const loaded: AppAction = { type: 'listLoaded', token: 1, items };
 const openA: AppAction = { type: 'mindmapOpened', id: 'a' };
-const closedLogin = { open: false, busy: false, error: null };
+const closedLogin = { open: false, mode: 'signIn' as const, busy: false, error: null, notice: null };
 
 // Asserts that the action is a no-op which preserves the state object itself.
 const expectIgnored = (state: AppState, action: AppAction) =>
@@ -341,9 +341,27 @@ describe('login dialog', () => {
   const failed = reduce(busy, { type: 'loginFailed', message: 'x' });
 
   it('opens, submits, fails and closes', () => {
-    expect(open.login).toEqual({ open: true, busy: false, error: null });
-    expect(busy.login).toEqual({ open: true, busy: true, error: null });
-    expect(failed.login).toEqual({ open: true, busy: false, error: 'x' });
+    expect(open.login).toEqual({
+      open: true,
+      mode: 'signIn',
+      busy: false,
+      error: null,
+      notice: null,
+    });
+    expect(busy.login).toEqual({
+      open: true,
+      mode: 'signIn',
+      busy: true,
+      error: null,
+      notice: null,
+    });
+    expect(failed.login).toEqual({
+      open: true,
+      mode: 'signIn',
+      busy: false,
+      error: 'x',
+      notice: null,
+    });
     expect(reduce(open, { type: 'loginClosed' }).login).toEqual(closedLogin);
     expect(reduce(failed, { type: 'loginClosed' }).login).toEqual(closedLogin);
   });
@@ -369,7 +387,13 @@ describe('login dialog', () => {
 
   it('shows a validation error without a submission', () => {
     const s = reduce(open, { type: 'loginFailed', message: 'empty' });
-    expect(s.login).toEqual({ open: true, busy: false, error: 'empty' });
+    expect(s.login).toEqual({
+      open: true,
+      mode: 'signIn',
+      busy: false,
+      error: 'empty',
+      notice: null,
+    });
   });
 
   it('replaces an earlier error with a new one', () => {
@@ -382,7 +406,10 @@ describe('login dialog', () => {
   });
 
   it('stops being busy even if the failure repeats the shown message', () => {
-    const stillShowing: AppState = { ...busy, login: { open: true, busy: true, error: 'x' } };
+    const stillShowing: AppState = {
+      ...busy,
+      login: { open: true, mode: 'signIn', busy: true, error: 'x', notice: null },
+    };
     expect(reduce(stillShowing, { type: 'loginFailed', message: 'x' }).login.busy).toBe(false);
   });
 
@@ -652,5 +679,78 @@ describe('opening the last mindmap at startup', () => {
     const zero = from(boot, { type: 'saveCreated', item: mk('z', 'Z', 0) });
     expect(zero.openId).toBe('z');
     expect(openMindmapCreated(zero)).toBeNull();
+  });
+});
+
+describe('auth dialog modes and notices', () => {
+  const opened = run(signedOut, { type: 'loginEmailChanged', email: 'a@b.c' }, { type: 'loginOpened' });
+
+  it('opens in signIn mode with null notice', () => {
+    expect(opened.login).toEqual({
+      open: true,
+      mode: 'signIn',
+      busy: false,
+      error: null,
+      notice: null,
+    });
+  });
+
+  it('switches modes, clears error and notice, and keeps loginEmail', () => {
+    const withNotice = reduce(opened, { type: 'loginNoticeShown', message: 'sent' });
+    const toSignUp = reduce(withNotice, { type: 'loginModeChanged', mode: 'signUp' });
+    expect(toSignUp.login).toEqual({
+      open: true,
+      mode: 'signUp',
+      busy: false,
+      error: null,
+      notice: null,
+    });
+    expect(toSignUp.loginEmail).toBe('a@b.c');
+
+    const withError = reduce(toSignUp, { type: 'loginFailed', message: 'err' });
+    const toReset = reduce(withError, { type: 'loginModeChanged', mode: 'reset' });
+    expect(toReset.login).toEqual({
+      open: true,
+      mode: 'reset',
+      busy: false,
+      error: null,
+      notice: null,
+    });
+    expect(toReset.loginEmail).toBe('a@b.c');
+  });
+
+  it('ignores loginModeChanged when closed, busy, or already in that mode', () => {
+    expectIgnored(run(signedOut), { type: 'loginModeChanged', mode: 'signUp' });
+    expectIgnored(opened, { type: 'loginModeChanged', mode: 'signIn' });
+    const busy = reduce(opened, { type: 'loginSubmitted' });
+    expectIgnored(busy, { type: 'loginModeChanged', mode: 'signUp' });
+  });
+
+  it('shows notice when open and ignores when closed', () => {
+    expectIgnored(run(signedOut), { type: 'loginNoticeShown', message: 'sent' });
+    const busy = reduce(opened, { type: 'loginSubmitted' });
+    const withNotice = reduce(busy, { type: 'loginNoticeShown', message: 'sent' });
+    expect(withNotice.login).toEqual({
+      open: true,
+      mode: 'signIn',
+      busy: false,
+      error: null,
+      notice: 'sent',
+    });
+  });
+
+  it('clears notice on loginSubmitted and loginFailed', () => {
+    const withNotice = reduce(opened, { type: 'loginNoticeShown', message: 'sent' });
+    const submitted = reduce(withNotice, { type: 'loginSubmitted' });
+    expect(submitted.login.notice).toBeNull();
+    const failed = reduce(withNotice, { type: 'loginFailed', message: 'err' });
+    expect(failed.login.notice).toBeNull();
+  });
+
+  it('resets mode to signIn when reopened after closing from signUp or reset', () => {
+    const inReset = reduce(opened, { type: 'loginModeChanged', mode: 'reset' });
+    const reopened = reduce(reduce(inReset, { type: 'loginClosed' }), { type: 'loginOpened' });
+    expect(reopened.login.mode).toBe('signIn');
+    expect(reopened.loginEmail).toBe('a@b.c');
   });
 });
