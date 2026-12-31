@@ -38,6 +38,7 @@ describe('tokens', () => {
       radiusPill: 999,
       ringFocus: 4,
       lineDot: 1.5,
+      lineGuide: 2,
     });
   });
 

@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import {
+  changesText,
+  columnX,
+  keyAction,
+  KeyInput,
+  revealScroll,
+  toTextareaOffset,
+} from './editorLogic';
+
+const key = (name: string, extra: Partial<KeyInput> = {}): KeyInput => ({
+  key: name,
+  keyCode: 0,
+  shiftKey: false,
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+  isComposing: false,
+  ...extra,
+});
+
+describe('keyAction', () => {
+  it('maps Tab, Shift+Tab and Enter to their edits', () => {
+    expect(keyAction(key('Tab'), false).action).toBe('tab');
+    expect(keyAction(key('Tab', { shiftKey: true }), false).action).toBe('outdent');
+    expect(keyAction(key('Enter'), false).action).toBe('newline');
+    expect(keyAction(key('a'), false).action).toBeNull();
+  });
+
+  it('leaves shortcuts with Ctrl, Alt or Meta to the browser', () => {
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey'] as const) {
+      expect(keyAction(key('Tab', { [modifier]: true }), false).action).toBeNull();
+      expect(keyAction(key('Enter', { [modifier]: true }), false).action).toBeNull();
+    }
+  });
+
+  it('leaves keys to the browser while composing', () => {
+    expect(keyAction(key('Tab', { isComposing: true }), false).action).toBeNull();
+    expect(keyAction(key('Enter', { keyCode: 229 }), false).action).toBeNull();
+  });
+
+  it('does not arm the escape by cancelling a composition', () => {
+    expect(keyAction(key('Escape', { isComposing: true }), false).escaped).toBe(false);
+  });
+
+  it('lets the Tab right after Esc move the focus, once', () => {
+    const { escaped } = keyAction(key('Escape'), false);
+    expect(escaped).toBe(true);
+    expect(keyAction(key('Tab'), escaped)).toEqual({ action: null, escaped: false });
+    expect(keyAction(key('Tab', { shiftKey: true }), escaped).action).toBeNull();
+  });
+
+  it('keeps the escape while only modifiers are pressed', () => {
+    for (const name of ['Shift', 'Control', 'Alt', 'Meta']) {
+      expect(keyAction(key(name), true).escaped).toBe(true);
+      expect(keyAction(key(name), false).escaped).toBe(false);
+    }
+  });
+
+  it('cancels the escape on any other key', () => {
+    expect(keyAction(key('a'), true).escaped).toBe(false);
+    expect(keyAction(key('ArrowDown'), true).escaped).toBe(false);
+  });
+});
+
+describe('changesText', () => {
+  it('tells whether applying the replacement alters the value', () => {
+    expect(changesText('a\n\n', { from: 0, to: 2, text: 'a\n' })).toBe(false);
+    expect(changesText('ab', { from: 1, to: 1, text: '' })).toBe(false);
+    expect(changesText('ab', { from: 1, to: 1, text: '\t' })).toBe(true);
+    expect(changesText('\t', { from: 0, to: 1, text: '' })).toBe(true);
+  });
+});
+
+describe('toTextareaOffset', () => {
+  it('discounts the carriage returns a textarea drops', () => {
+    expect(toTextareaOffset('a\r\nb\r\nc', 6)).toBe(4);
+    expect(toTextareaOffset('a\nb', 2)).toBe(2);
+    expect(toTextareaOffset('a\rb', 2)).toBe(2);
+  });
+
+  it('clamps to the text', () => {
+    expect(toTextareaOffset('ab', -5)).toBe(0);
+    expect(toTextareaOffset('a\r\nb', 99)).toBe(3);
+  });
+});
+
+describe('columnX', () => {
+  const measure = (text: string) => text.length * 10;
+
+  it('measures plain text', () => expect(columnX('abc', measure, 40)).toBe(30));
+  it('advances each tab to the next tab stop', () => {
+    expect(columnX('\t', measure, 40)).toBe(40);
+    expect(columnX('a\t', measure, 40)).toBe(40);
+    expect(columnX('abcd\tb', measure, 40)).toBe(90);
+  });
+});
+
+describe('revealScroll', () => {
+  it('keeps the scroll when the span is already visible', () =>
+    expect(revealScroll(50, 20, 10, 100)).toBe(10));
+  it('scrolls back to a span before the view', () => expect(revealScroll(5, 20, 40, 100)).toBe(5));
+  it('scrolls forward just enough for a span after the view', () =>
+    expect(revealScroll(200, 20, 0, 100)).toBe(120));
+});

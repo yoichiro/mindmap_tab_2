@@ -1,6 +1,7 @@
 // Development-only page that shows every component in every state (npm run ui).
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Editor, type EditorHandle } from '../editor/Editor';
 import '../ui/base.css';
 import { AlertBanner } from '../ui/AlertBanner';
 import { Button } from '../ui/Button';
@@ -20,6 +21,47 @@ const NAMES = [
 ];
 const MANY = Array.from({ length: 30 }, (_, i) => `マインドマップ ${i + 1}`);
 const FACES = ['logo', 'happy', 'sad', 'status'] as const;
+
+const SAMPLE = [
+  '週末キャンプ',
+  '\t持ち物',
+  '\t\tテント',
+  '\t\t**寝袋**',
+  '\t\t~~ランタン~~',
+  '\t行き先',
+  '\t\t[湖のほとり](https://example.com)',
+  '    ごはん',
+  '        カレー',
+  '        焼きマシュマロ',
+].join('\n');
+
+function EditorSample() {
+  const editor = useRef<EditorHandle>(null);
+  const [value, setValue] = useState(SAMPLE);
+  const [hasSelection, setHasSelection] = useState(false);
+
+  return (
+    <>
+      <Card className={styles.editor}>
+        <Editor
+          ref={editor}
+          value={value}
+          onChange={setValue}
+          onSelectionChange={setHasSelection}
+          placeholder="ここに書いてみましょう"
+          ariaLabel="マインドマップの本文"
+        />
+      </Card>
+      <Button onClick={() => editor.current?.jumpTo(20)}>jumpTo(20)</Button>
+      <Button
+        onClick={() => editor.current?.replaceSelection(`**${editor.current.getSelectedText()}**`)}
+      >
+        選択を **…** で囲む
+      </Button>
+      <span>選択: {hasSelection ? 'あり' : 'なし'}</span>
+    </>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -78,6 +120,10 @@ function Preview() {
       </header>
 
       <p role="status">{log}</p>
+
+      <Section title="エディタ">
+        <EditorSample />
+      </Section>
 
       <Section title="ボタン">
         <Button onClick={() => setLog('通常ボタン')}>通常</Button>
