@@ -1,16 +1,10 @@
 // The map frame: parses and lays out the source, draws it, and lets the user drag it around.
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type PointerEvent,
-} from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { MSG } from '../app/messages';
 import { mindmapName } from '../data/mindmap';
 import type { Settings } from '../settings/settings';
 import { Face } from '../ui/Face';
+import { useBrowserLayoutEffect } from '../ui/useBrowserLayoutEffect';
 import { centerScroll, createCenterer } from './centering';
 import { createPanner, isOnScrollbar } from './drag';
 import { layoutMindmap, type MeasureText } from './layout';
@@ -64,7 +58,7 @@ export function MindmapView({ source, settings, onNodeClick, measure, viewKey }:
   const layout = measurer && root ? layoutMindmap(root, measurer, settings) : null;
 
   // Runs after every render; the centerer decides whether the view may move.
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     const frame = frameRef.current!;
     const view = {
       drawable: layout !== null,

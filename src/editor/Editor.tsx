@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -31,6 +30,7 @@ import {
   type Replacement,
 } from './textOps';
 import styles from './Editor.module.css';
+import { useBrowserLayoutEffect } from '../ui/useBrowserLayoutEffect';
 
 export interface EditorHandle {
   focus(): void;
@@ -52,9 +52,6 @@ const OPERATIONS = {
   outdent: outdentReplacement,
   newline: newlineReplacement,
 };
-
-// The server renderer (used by the tests) warns about layout effects.
-const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** Width of a text in the textarea's font. */
 function textMeasurer(element: HTMLTextAreaElement) {
