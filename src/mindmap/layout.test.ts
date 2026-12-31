@@ -243,6 +243,37 @@ describe('layoutMindmap', () => {
     const l = layoutMindmap(parse('r\n\tbuy **milk**')!, m, s);
     expect(byText(l, 'buy milk').segments.map(g => g.width)).toEqual([52, 52]);
   });
+
+  it('stacks left-side branches by their leaf counts', () => {
+    const l = layoutMindmap(parse('r\n\ta\n\t\ta1\n\t\ta2\n\tb')!, m, { ...s, wingMode: 'left' });
+    const [a1, a2, b] = ['a1', 'a2', 'b'].map(t => byText(l, t));
+    expect([a2.y - a1.y, b.y - a2.y]).toEqual([44, 44]);
+    expect([a1.branch, b.branch]).toEqual([0, 1]);
+    expectSeparatedAndContained(l);
+  });
+
+  it('measures the center as bold without flagging its plain segments as bold', () => {
+    const l = layoutMindmap(parse('r **b**')!, m, s);
+    expect(l.nodes[0].segments.map(g => g.bold)).toEqual([false, true]);
+  });
+
+  it('picks a later split point when it balances the leaves better', () => {
+    const l = layoutMindmap(parse('r\n\ta\n\tb\n\tc\n\t\tc1\n\t\tc2\n\t\tc3')!, m, s);
+    expect(['a', 'b', 'c'].map(t => byText(l, t).side)).toEqual(['left', 'left', 'right']);
+  });
+
+  it('adds up the widths of all preceding segments', () => {
+    const l = layoutMindmap(parse('r\n\ta **bb** ccc')!, m, s);
+    const n = byText(l, 'a bb ccc');
+    expect(n.segments.map(g => g.x)).toEqual([12, 12 + 2 * 13, 12 + 4 * 13]);
+    expect(n.width).toBe(8 * 13 + 24);
+  });
+
+  it('keeps the branch index on nodes and links below level 1', () => {
+    const l = layoutMindmap(parse('r\n\ta\n\tb\n\t\ty')!, m, { ...s, wingMode: 'right' });
+    expect(byText(l, 'y').branch).toBe(1);
+    expect(l.links.map(k => k.branch)).toEqual([0, 1, 1]);
+  });
 });
 
 describe('safeHref', () => {
@@ -255,5 +286,12 @@ describe('safeHref', () => {
     expect(safeHref('//example.com')).toBeNull();
     expect(safeHref('example.com')).toBeNull();
     expect(safeHref(null)).toBeNull();
+  });
+
+  it('requires the http or https scheme, followed by //, at the start', () => {
+    expect(safeHref('javascript:alert("http://x")')).toBeNull();
+    expect(safeHref('ftp://example.com')).toBeNull();
+    expect(safeHref('http:x')).toBeNull();
+    expect(safeHref('https:alert(1)')).toBeNull();
   });
 });
