@@ -761,7 +761,7 @@ export interface MindmapViewProps { source: string; settings: Settings; onNodeCl
 export function MindmapView(props: MindmapViewProps): JSX.Element;
 ```
 
-- [ ] **Step 1: 失敗するテストを書く**（`renderToStaticMarkup`、`measure` に `(t, size) => t.length * size` を渡す）
+- [x] **Step 1: 失敗するテストを書く**（`renderToStaticMarkup`、`measure` に `(t, size) => t.length * size` を渡す）
 
 ```tsx
 it('shows the hint when there is nothing to draw', () => {
@@ -781,7 +781,7 @@ it('applies the strike-through filter and font size from settings', () => {
 });
 ```
 
-- [ ] **Step 2: 失敗を確認 → 実装**
+- [x] **Step 2: 失敗を確認 → 実装**
 
 決めごと:
 - 枠は白地に水玉（`radial-gradient`、`var(--mm-dots)`、18px 間隔）、`overflow: auto`。図は等倍。枠より小さいときは上下左右の中央、大きいときはスクロール（中央寄せでスクロールの左端・上端が切れない作りにする）。
@@ -790,9 +790,9 @@ it('applies the strike-through filter and font size from settings', () => {
 - `source` が変わるたびに、いまの計測で即座に配置して描く。並行して `loadFontsFor(source)` を待ち、終わったら配置し直す（古い呼び出しの結果は捨てる）。
 - 空の表示は、黄色の顔（54px）と `MSG.mapHint`。
 
-- [ ] **Step 3: 確認ページに追加して目で確認** — 小さい図、枠より大きい図（60 行）、書式入り（太字・取り消し線・リンク）、線の色分け on、文字サイズ 10 と 24、`left` / `right`、空。モックアップ `screens-b-v2.html` の 1 番と見比べる。箱と文字がずれていないこと（フォント読み込み後）。大きい図をドラッグで動かせること。リンクのクリックで新しいタブが開くこと。
+- [x] **Step 3: 確認ページに追加して目で確認** — 小さい図、枠より大きい図（60 行）、書式入り（太字・取り消し線・リンク）、線の色分け on、文字サイズ 10 と 24、`left` / `right`、空。モックアップ `screens-b-v2.html` の 1 番と見比べる。箱と文字がずれていないこと（フォント読み込み後）。大きい図をドラッグで動かせること。リンクのクリックで新しいタブが開くこと。
 
-- [ ] **Step 4: チェックポイント**
+- [x] **Step 4: チェックポイント**
 
 ---
 
