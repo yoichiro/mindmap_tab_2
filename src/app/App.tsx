@@ -15,7 +15,14 @@ import {
   writeLastLoaded,
   writeSetting,
 } from '../settings/settings';
-import { createAutoSaver, loadList, submitDelete, submitLogin, type AutoSaver } from './actions';
+import {
+  createAutoSaver,
+  loadList,
+  recordSaves,
+  submitDelete,
+  submitLogin,
+  type AutoSaver,
+} from './actions';
 import { createInitialState, openMindmapCreated, reduce } from './appState';
 import { AppView } from './AppView';
 import { MSG } from './messages';
@@ -72,7 +79,10 @@ function MainContent() {
       autoSaverRef.current = null;
       return;
     }
-    const saver = createAutoSaver(store, dispatch);
+    const saver = createAutoSaver(
+      store,
+      recordSaves(dispatch, created => writeLastLoaded(storage, created))
+    );
     autoSaverRef.current = saver;
     return () => {
       saver.cancel();
@@ -97,7 +107,7 @@ function MainContent() {
     };
   }, []);
 
-  // Remembers every mindmap that becomes open: picked, auto-opened or newly saved.
+  // Remembers every mindmap that becomes open. New ones are also recorded when first saved.
   const openCreated = openMindmapCreated(state);
   useEffect(() => {
     if (openCreated !== null) writeLastLoaded(storage, openCreated);

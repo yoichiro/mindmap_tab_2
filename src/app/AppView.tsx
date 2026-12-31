@@ -108,7 +108,7 @@ type SettingsItemsProps = Pick<AppViewProps, 'settings' | 'onSettingChange'>;
 function SettingsItems({ settings, onSettingChange }: SettingsItemsProps) {
   const item = <K extends keyof Settings>(key: K, value: Settings[K], label: string | number) => (
     <MenuItem
-      key={String(value)}
+      key={`${key}-${value}`}
       selected={settings[key] === value}
       onSelect={() => onSettingChange(key, value)}
     >

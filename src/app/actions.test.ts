@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mindmap } from '../data/mindmap';
-import { createAutoSaver, DEFAULT_SAVE_DELAY_MS, loadList, submitDelete, submitLogin } from './actions';
+import {
+  announcedCreated,
+  createAutoSaver,
+  DEFAULT_SAVE_DELAY_MS,
+  loadList,
+  recordSaves,
+  submitDelete,
+  submitLogin,
+} from './actions';
 import type { AppAction } from './appState';
 import { MSG } from './messages';
 
@@ -256,6 +264,49 @@ describe('createAutoSaver', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(store.update).not.toHaveBeenCalled();
     expect(dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('announcedCreated', () => {
+  const saveCreated = (created: number): AppAction => ({
+    type: 'saveCreated',
+    item: { id: 'n', content: 'x', created, updated: created },
+  });
+
+  it.each([
+    ['a newly saved mindmap', saveCreated(42), 42],
+    ['an unknown creation time', saveCreated(0), null],
+    ['a negative creation time', saveCreated(-1), null],
+    ['any other action', { type: 'mindmapNewCreated' } as AppAction, null],
+  ])('reads %s', (_, action, expected) => {
+    expect(announcedCreated(action)).toBe(expected);
+  });
+});
+
+describe('recordSaves', () => {
+  // React batches both actions into one render, so the state never shows the new mindmap as open.
+  it('records a new mindmap flushed right before New', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const record = vi.fn<(created: number) => void>();
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(async (content: string) => ({ id: 'n', content, created: 42, updated: 42 })),
+      update: vi.fn(),
+      remove: vi.fn(),
+    };
+    const recording = recordSaves(dispatch, record);
+    const saver = createAutoSaver(store, recording);
+
+    saver.schedule(null, 'Second map');
+    await saver.flush();
+    recording({ type: 'mindmapNewCreated' });
+
+    expect(record.mock.calls).toEqual([[42]]);
+    expect(dispatch.mock.calls.map(([action]) => action.type)).toEqual([
+      'saveStarted',
+      'saveCreated',
+      'mindmapNewCreated',
+    ]);
   });
 });
 

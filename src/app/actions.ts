@@ -138,6 +138,27 @@ export function createAutoSaver(
   };
 }
 
+/** The creation time of the mindmap that a save action has just created, or null. */
+export function announcedCreated(action: AppAction): number | null {
+  if (action.type !== 'saveCreated') return null;
+  return action.item.created > 0 ? action.item.created : null;
+}
+
+/**
+ * Records a new mindmap as its save is dispatched. The state alone is not enough: an action that
+ * closes the mindmap can be batched into the same render.
+ */
+export function recordSaves(
+  dispatch: Dispatch<AppAction>,
+  record: (created: number) => void
+): Dispatch<AppAction> {
+  return action => {
+    const created = announcedCreated(action);
+    if (created !== null) record(created);
+    dispatch(action);
+  };
+}
+
 export interface DeleteOptions {
   beforeRemove?: () => Promise<void>;
   isCurrent?: () => boolean;
