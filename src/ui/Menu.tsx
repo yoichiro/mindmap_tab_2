@@ -14,7 +14,7 @@ import styles from './Menu.module.css';
 const CloseMenu = createContext<() => void>(() => {});
 
 const itemsOf = (menu: HTMLElement) =>
-  Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-menu-item]'));
+  Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-menu-item]:not(:disabled)'));
 
 interface MenuProps {
   label: string;
@@ -115,11 +115,12 @@ export function Menu({ label, align = 'start', children }: MenuProps) {
 
 interface MenuItemProps {
   selected?: boolean;
+  disabled?: boolean;
   onSelect: () => void;
   children: ReactNode;
 }
 
-export function MenuItem({ selected, onSelect, children }: MenuItemProps) {
+export function MenuItem({ selected, disabled, onSelect, children }: MenuItemProps) {
   const close = useContext(CloseMenu);
   return (
     <button
@@ -128,10 +129,14 @@ export function MenuItem({ selected, onSelect, children }: MenuItemProps) {
       tabIndex={-1}
       role={selected === undefined ? 'menuitem' : 'menuitemradio'}
       aria-checked={selected}
+      disabled={disabled}
       className={styles.item}
       // Pointer and keyboard share one highlighted item.
-      onPointerMove={event => event.currentTarget.focus({ preventScroll: true })}
+      onPointerMove={event => {
+        if (!disabled) event.currentTarget.focus({ preventScroll: true });
+      }}
       onClick={() => {
+        if (disabled) return;
         onSelect();
         close();
       }}

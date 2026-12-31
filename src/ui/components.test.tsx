@@ -24,6 +24,11 @@ describe('Button', () => {
     expect(html(<Button>go</Button>)).not.toContain('primary');
   });
 
+  it('marks the danger variant', () => {
+    expect(html(<Button variant="danger">go</Button>)).toMatch(/class="[^"]*danger/);
+    expect(html(<Button>go</Button>)).not.toContain('danger');
+  });
+
   it('marks a block button', () => {
     expect(html(<Button block>go</Button>)).toMatch(/class="[^"]*block/);
     expect(html(<Button>go</Button>)).not.toContain('block');
@@ -150,6 +155,17 @@ describe('Menu', () => {
     expect(out).toMatch(/<div[^>]*role="presentation"[^>]*>head</);
     expect(out).not.toMatch(/<div[^>]*tabindex[^>]*>head</);
     expect(out).toContain('<hr');
+  });
+
+  it('can disable a menu item', () => {
+    const disabledOut = html(
+      <Menu label="Edit">
+        <MenuItem disabled onSelect={noop}>
+          Delete…
+        </MenuItem>
+      </Menu>
+    );
+    expect(disabledOut).toContain('disabled=""');
   });
 });
 

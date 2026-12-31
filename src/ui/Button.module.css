@@ -30,6 +30,11 @@
   color: var(--mm-surface);
 }
 
+.danger {
+  background: var(--mm-red);
+  color: var(--mm-ink);
+}
+
 .block {
   display: block;
   width: 100%;

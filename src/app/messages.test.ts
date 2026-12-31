@@ -3,10 +3,12 @@ import { MSG } from './messages';
 
 describe('wording', () => {
   it('keeps every user facing string word for word', () => {
-    const { loaded: loadedText, opened, ...fixed } = MSG;
+    const { loaded: loadedText, opened, deleteConfirm, deleted, ...fixed } = MSG;
     expect(loadedText(1)).toBe('Loaded 1 mindmap');
     expect(loadedText(3)).toBe('Loaded 3 mindmaps');
     expect(opened('Trip')).toBe('Opened "Trip"');
+    expect(deleteConfirm('Trip')).toBe('Delete "Trip"? This cannot be undone.');
+    expect(deleted('Trip')).toBe('Deleted "Trip"');
     expect(fixed).toEqual({
       preparing: 'Getting things ready',
       signedOut: 'Sign in to open your saved mindmaps',
@@ -34,6 +36,18 @@ describe('wording', () => {
       editorLabel: 'Mindmap text',
       appName: 'Mindmap Tab',
       historyMenu: 'History',
+      editMenu: 'Edit',
+      newMindmap: 'New',
+      deleteMenu: 'Delete…',
+      newCreated: 'Started a new mindmap',
+      saving: 'Saving…',
+      saved: 'Saved',
+      saveFailed: 'Could not save your changes',
+      deleteTitle: 'Delete mindmap?',
+      deleteCancel: 'Cancel',
+      deleteSubmit: 'Delete',
+      deleteBusy: 'Deleting…',
+      deleteFailed: 'Could not delete this mindmap. Please try again.',
       sessionMenu: 'Session',
       close: 'Close',
     });

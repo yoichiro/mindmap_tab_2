@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import styles from './Button.module.css';
 
 interface ButtonProps {
-  variant?: 'default' | 'primary';
+  variant?: 'default' | 'primary' | 'danger';
   type?: 'button' | 'submit';
   disabled?: boolean;
   block?: boolean;
@@ -18,7 +18,12 @@ export function Button({
   onClick,
   children,
 }: ButtonProps) {
-  const classes = [styles.button, variant === 'primary' && styles.primary, block && styles.block]
+  const classes = [
+    styles.button,
+    variant === 'primary' && styles.primary,
+    variant === 'danger' && styles.danger,
+    block && styles.block,
+  ]
     .filter(Boolean)
     .join(' ');
   return (

@@ -88,6 +88,11 @@
   background: var(--mm-hover);
 }
 
+.item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .item[aria-checked='true'] {
   background: var(--mm-yellow);
   font-weight: 700;
