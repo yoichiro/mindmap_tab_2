@@ -45,11 +45,62 @@
   flex: 1;
   grid-template-columns:
     minmax(0, var(--mm-editor-fr, 1fr))
+    14px
     minmax(0, var(--mm-map-fr, 2fr));
   grid-template-rows: minmax(0, 1fr);
-  gap: 14px;
+  gap: 0;
   min-height: 0;
   padding: 14px 14px 16px;
+}
+
+.panesSingle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panesDragging {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.hidden {
+  display: none;
+}
+
+.resizer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  cursor: col-resize;
+  touch-action: none;
+  border-radius: var(--mm-radius-pill);
+  outline: none;
+}
+
+.resizerGrip {
+  width: 5px;
+  height: 44px;
+  border: var(--mm-line-control) solid transparent;
+  border-radius: var(--mm-radius-pill);
+  background: var(--mm-guide);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.resizer:hover .resizerGrip,
+.resizer:focus-visible .resizerGrip,
+.resizerActive .resizerGrip {
+  border-color: var(--mm-ink);
+  background: var(--mm-yellow);
+  box-shadow: var(--mm-shadow-control) var(--mm-shadow-control) 0 var(--mm-ink);
+}
+
+.resizer:focus-visible .resizerGrip {
+  box-shadow:
+    var(--mm-shadow-control) var(--mm-shadow-control) 0 var(--mm-ink),
+    0 0 0 var(--mm-ring-focus) var(--mm-focus);
 }
 
 /* Keeps the content inside the rounded corners. */
@@ -68,6 +119,50 @@
   background: var(--mm-surface);
   font-size: 12px;
   white-space: nowrap;
+}
+
+.statusText {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.layoutButtons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.layoutButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: var(--mm-line-control) solid var(--mm-ink);
+  border-radius: var(--mm-radius-item);
+  background: var(--mm-surface);
+  color: var(--mm-ink);
+  cursor: pointer;
+}
+
+.layoutButton:hover {
+  background: var(--mm-hover);
+}
+
+.layoutButton[aria-pressed='true'] {
+  background: var(--mm-yellow);
+}
+
+.layoutButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--mm-ring-focus) var(--mm-focus);
 }
 
 .close {

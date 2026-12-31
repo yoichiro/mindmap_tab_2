@@ -1,8 +1,31 @@
 // The whole screen, drawn from the app state. It knows nothing about where the data comes from.
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { mindmapName } from '../data/mindmap';
 import { Editor, type EditorHandle } from '../editor/Editor';
 import { wrapLines } from '../editor/textOps';
+import {
+  DEFAULT_LAYOUT,
+  LAYOUT_PRESETS,
+  MAX_RATIO,
+  MIN_RATIO,
+  STEP_RATIO,
+  activePreset,
+  clampRatio,
+  gridFractions,
+  presetLayout,
+  ratioFromPointer,
+  stepRatio,
+  type Layout,
+  type LayoutPreset,
+} from '../layout/layout';
 import { exportSvgAsImage } from '../mindmap/exportImage';
 import { formatHtml, formatMarkdown, formatPlainText } from '../mindmap/exportText';
 import type { MeasureText } from '../mindmap/layout';
@@ -17,6 +40,7 @@ import { Face } from '../ui/Face';
 import { LoadingDots } from '../ui/LoadingDots';
 import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../ui/Menu';
 import { TextField } from '../ui/TextField';
+import { useBrowserLayoutEffect } from '../ui/useBrowserLayoutEffect';
 import type { AppState } from './appState';
 import { formatDateTime } from './formatDate';
 import { shouldFocusPassword } from './loginFocus';
@@ -26,8 +50,10 @@ import styles from './AppView.module.css';
 export interface AppViewProps {
   state: AppState;
   settings: Settings;
+  layout: Layout;
   measure?: MeasureText;
   onSettingChange: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
+  onLayoutChange: (layout: Layout) => void;
   onContentChange: (content: string) => void;
   onOpenMindmap: (id: string) => void;
   onRetry: () => void;
@@ -199,11 +225,143 @@ function LoginForm({ email, onEmailChange, busy, error, onSubmit }: LoginFormPro
   );
 }
 
+const LAYOUT_LABELS: Record<LayoutPreset, string> = {
+  focusMindmap: MSG.layoutFocusMindmap,
+  focusText: MSG.layoutFocusText,
+  mindmapOnly: MSG.layoutMindmapOnly,
+  textOnly: MSG.layoutTextOnly,
+};
+
+function LayoutItems({
+  active,
+  onSelect,
+}: {
+  active: LayoutPreset | null;
+  onSelect: (preset: LayoutPreset) => void;
+}) {
+  return (
+    <>
+      {LAYOUT_PRESETS.map(preset => (
+        <MenuItem key={preset} selected={active === preset} onSelect={() => onSelect(preset)}>
+          {LAYOUT_LABELS[preset]}
+        </MenuItem>
+      ))}
+    </>
+  );
+}
+
+function LayoutIcon({ preset }: { preset: LayoutPreset }) {
+  return (
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="14" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+      {preset === 'focusMindmap' && (
+        <>
+          <line x1="6" y1="1" x2="6" y2="11" stroke="currentColor" strokeWidth="1.5" />
+          <rect
+            x="6.75"
+            y="1.75"
+            width="7.5"
+            height="8.5"
+            rx="1"
+            fill="currentColor"
+            opacity="0.35"
+          />
+        </>
+      )}
+      {preset === 'focusText' && (
+        <>
+          <line x1="10" y1="1" x2="10" y2="11" stroke="currentColor" strokeWidth="1.5" />
+          <rect
+            x="1.75"
+            y="1.75"
+            width="7.5"
+            height="8.5"
+            rx="1"
+            fill="currentColor"
+            opacity="0.35"
+          />
+        </>
+      )}
+      {preset === 'mindmapOnly' && (
+        <>
+          <circle cx="5" cy="6" r="1.4" fill="currentColor" />
+          <circle cx="10.5" cy="4" r="1.3" fill="currentColor" />
+          <circle cx="10.5" cy="8" r="1.3" fill="currentColor" />
+          <line x1="6" y1="5.5" x2="9.5" y2="4.2" stroke="currentColor" strokeWidth="1.2" />
+          <line x1="6" y1="6.5" x2="9.5" y2="7.8" stroke="currentColor" strokeWidth="1.2" />
+        </>
+      )}
+      {preset === 'textOnly' && (
+        <>
+          <line
+            x1="3.5"
+            y1="4"
+            x2="10.5"
+            y2="4"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          <line
+            x1="3.5"
+            y1="6"
+            x2="12.5"
+            y2="6"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          <line
+            x1="3.5"
+            y1="8"
+            x2="9"
+            y2="8"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function LayoutButtons({
+  active,
+  onSelect,
+}: {
+  active: LayoutPreset | null;
+  onSelect: (preset: LayoutPreset) => void;
+}) {
+  return (
+    <div className={styles.layoutButtons} role="group" aria-label={MSG.layoutMenu}>
+      {LAYOUT_PRESETS.map(preset => {
+        const label = LAYOUT_LABELS[preset];
+        return (
+          <button
+            key={preset}
+            type="button"
+            className={styles.layoutButton}
+            aria-label={label}
+            title={label}
+            aria-pressed={active === preset}
+            onClick={() => onSelect(preset)}
+          >
+            <LayoutIcon preset={preset} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AppView({
   state,
   settings,
+  layout,
   measure,
   onSettingChange,
+  onLayoutChange,
   onContentChange,
   onOpenMindmap,
   onRetry,
@@ -225,6 +383,101 @@ export function AppView({
   const [selections, setSelections] = useState(0);
   const [focusRequests, setFocusRequests] = useState(0);
   const [hasSelection, setHasSelection] = useState(false);
+  const panesRef = useRef<HTMLDivElement>(null);
+  const [dragRatio, setDragRatio] = useState<number | null>(null);
+  const dragRatioRef = useRef<number | null>(null);
+  const active = activePreset(layout);
+  const isSplit = layout.kind === 'split';
+  const effectiveRatio = isSplit
+    ? (dragRatio ?? layout.ratio)
+    : DEFAULT_LAYOUT.kind === 'split'
+      ? DEFAULT_LAYOUT.ratio
+      : 1 / 3;
+
+  useEffect(() => {
+    if (!isSplit) {
+      dragRatioRef.current = null;
+      setDragRatio(null);
+    }
+  }, [isSplit]);
+
+  useBrowserLayoutEffect(() => {
+    const el = panesRef.current;
+    if (!el || !isSplit) return;
+    const { editor: edFr, map: mapFr } = gridFractions(effectiveRatio);
+    el.style.setProperty('--mm-editor-fr', edFr);
+    el.style.setProperty('--mm-map-fr', mapFr);
+  }, [isSplit, effectiveRatio]);
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !isSplit) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRatioRef.current = layout.ratio;
+    setDragRatio(layout.ratio);
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragRatioRef.current === null || !panesRef.current) return;
+    const rect = panesRef.current.getBoundingClientRect();
+    const next = ratioFromPointer(
+      event.clientX,
+      rect.left,
+      rect.width,
+      event.currentTarget.getBoundingClientRect().width
+    );
+    if (next !== null) {
+      dragRatioRef.current = next;
+      setDragRatio(next);
+    }
+  };
+
+  const handlePointerUp = () => {
+    const final = dragRatioRef.current;
+    if (final === null) return;
+    dragRatioRef.current = null;
+    setDragRatio(null);
+    onLayoutChange({ kind: 'split', ratio: final });
+  };
+
+  const handlePointerCancel = () => {
+    dragRatioRef.current = null;
+    setDragRatio(null);
+  };
+
+  const handleResizerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const panesEl = panesRef.current;
+    const availableWidth = panesEl
+      ? panesEl.getBoundingClientRect().width - event.currentTarget.getBoundingClientRect().width
+      : undefined;
+    switch (event.key) {
+      case 'ArrowLeft':
+        event.preventDefault();
+        onLayoutChange({
+          kind: 'split',
+          ratio: stepRatio(effectiveRatio, -STEP_RATIO, availableWidth),
+        });
+        break;
+      case 'ArrowRight':
+        event.preventDefault();
+        onLayoutChange({
+          kind: 'split',
+          ratio: stepRatio(effectiveRatio, STEP_RATIO, availableWidth),
+        });
+        break;
+      case 'Home':
+        event.preventDefault();
+        onLayoutChange({ kind: 'split', ratio: clampRatio(MIN_RATIO, availableWidth) });
+        break;
+      case 'End':
+        event.preventDefault();
+        onLayoutChange({ kind: 'split', ratio: clampRatio(MAX_RATIO, availableWidth) });
+        break;
+      case 'Enter':
+        event.preventDefault();
+        onLayoutChange(presetLayout('focusMindmap'));
+        break;
+    }
+  };
   const wasDeleteOpen = useRef(deleteDialog.open);
 
   const hasText = content.trim().length > 0;
@@ -344,6 +597,9 @@ export function AppView({
             {MSG.deleteMenu}
           </MenuItem>
         </Menu>
+        <Menu label={MSG.layoutMenu}>
+          <LayoutItems active={active} onSelect={preset => onLayoutChange(presetLayout(preset))} />
+        </Menu>
         <Menu label={MSG.settingsMenu}>
           <SettingsItems settings={settings} onSettingChange={onSettingChange} />
         </Menu>
@@ -361,8 +617,22 @@ export function AppView({
             </AlertBanner>
           </div>
         )}
-        <div className={styles.panes}>
-          <Card className={styles.pane}>
+        <div
+          ref={panesRef}
+          className={[
+            styles.panes,
+            !isSplit && styles.panesSingle,
+            dragRatio !== null && styles.panesDragging,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <Card
+            className={
+              layout.kind === 'mindmapOnly' ? `${styles.pane} ${styles.hidden}` : styles.pane
+            }
+            aria-hidden={layout.kind === 'mindmapOnly' || undefined}
+          >
             <Editor
               ref={editor}
               value={content}
@@ -372,22 +642,51 @@ export function AppView({
               ariaLabel={MSG.editorLabel}
             />
           </Card>
-          <Card className={styles.pane}>
+          {isSplit && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={MSG.layoutResize}
+              tabIndex={0}
+              aria-valuemin={Math.round(MIN_RATIO * 100)}
+              aria-valuemax={Math.round(MAX_RATIO * 100)}
+              aria-valuenow={Math.round(effectiveRatio * 100)}
+              className={
+                dragRatio !== null ? `${styles.resizer} ${styles.resizerActive}` : styles.resizer
+              }
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerCancel}
+              onDoubleClick={() => onLayoutChange(presetLayout('focusMindmap'))}
+              onKeyDown={handleResizerKeyDown}
+            >
+              <span className={styles.resizerGrip} aria-hidden="true" />
+            </div>
+          )}
+          <Card
+            className={layout.kind === 'textOnly' ? `${styles.pane} ${styles.hidden}` : styles.pane}
+            aria-hidden={layout.kind === 'textOnly' || undefined}
+          >
             <MindmapView
               ref={mindmapRef}
               source={content}
               settings={settings}
               measure={measure}
               viewKey={openId ?? ''}
+              visible={layout.kind !== 'textOnly'}
               onNodeClick={position => editor.current?.jumpTo(position)}
             />
           </Card>
         </div>
       </main>
 
-      <footer role="status" className={styles.status}>
-        {status.busy ? <LoadingDots size="small" /> : <Face kind="status" size={16} />}
-        {status.text}
+      <footer className={styles.status}>
+        <span role="status" className={styles.statusText}>
+          {status.busy ? <LoadingDots size="small" /> : <Face kind="status" size={16} />}
+          {status.text}
+        </span>
+        <LayoutButtons active={active} onSelect={preset => onLayoutChange(presetLayout(preset))} />
       </footer>
 
       <Dialog

@@ -7,6 +7,7 @@ import { mindmapName } from '../data/mindmap';
 import type { MindmapStore } from '../data/store';
 import { logout, signInWithEmail } from '../firebase/auth';
 import { db } from '../firebase/config';
+import { layoutsEqual, readLayout, writeLayout } from '../layout/layout';
 import {
   applySetting,
   lazyStorage,
@@ -49,6 +50,7 @@ function MainContent() {
     })
   );
   const [settings, setSettings] = useState(() => readSettings(storage));
+  const [layout, setLayout] = useState(() => readLayout(storage));
   const uid = currentUser?.uid;
   const email = currentUser ? (currentUser.email ?? '') : null;
   const { loadToken } = state;
@@ -117,12 +119,19 @@ function MainContent() {
     <AppView
       state={state}
       settings={settings}
+      layout={layout}
       onSettingChange={(key, value) => {
         const next = applySetting(settings, key, value);
         if (next === settings) return;
         const saved = writeSetting(storage, key, value);
         setSettings(next);
         if (!saved) dispatch({ type: 'statusNotified', text: MSG.settingsSaveFailed });
+      }}
+      onLayoutChange={next => {
+        if (layoutsEqual(layout, next)) return;
+        const saved = writeLayout(storage, next);
+        setLayout(next);
+        if (!saved) dispatch({ type: 'statusNotified', text: MSG.layoutSaveFailed });
       }}
       onContentChange={content => {
         dispatch({ type: 'contentChanged', content });

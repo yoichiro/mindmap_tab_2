@@ -6,6 +6,7 @@ import { AppView } from '../app/AppView';
 import { loginErrorMessage } from '../app/authErrors';
 import { mindmapName, type Mindmap } from '../data/mindmap';
 import { MSG } from '../app/messages';
+import { DEFAULT_LAYOUT, type Layout } from '../layout/layout';
 import { applySetting, DEFAULT_SETTINGS } from '../settings/settings';
 import { Button } from '../ui/Button';
 import styles from './Preview.module.css';
@@ -109,6 +110,7 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
   const [retries, setRetries] = useState(0);
   // Kept in memory only, so the preview never touches localStorage.
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
 
   const retry = () => {
     const token = state.loadToken + 1;
@@ -138,9 +140,11 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
         <AppView
           state={state}
           settings={settings}
+          layout={layout}
           onSettingChange={(key, value) =>
             setSettings(current => applySetting(current, key, value))
           }
+          onLayoutChange={setLayout}
           onContentChange={content => dispatch({ type: 'contentChanged', content })}
           onOpenMindmap={id => dispatch({ type: 'mindmapOpened', id })}
           onRetry={retry}

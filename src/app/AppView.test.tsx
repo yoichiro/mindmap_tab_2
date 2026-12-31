@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Mindmap } from '../data/mindmap';
 import type { MindmapViewHandle, MindmapViewProps } from '../mindmap/MindmapView';
+import { DEFAULT_LAYOUT, type Layout } from '../layout/layout';
 import { DEFAULT_SETTINGS, type Settings } from '../settings/settings';
 import { AppAction, AppState, initialState, reduce } from './appState';
 import { AppView } from './AppView';
@@ -21,12 +22,18 @@ vi.mock('../mindmap/MindmapView', async importOriginal => {
 });
 
 const noop = () => {};
-const view = (appState: AppState, settings: Settings = DEFAULT_SETTINGS) =>
+const view = (
+  appState: AppState,
+  settings: Settings = DEFAULT_SETTINGS,
+  layout: Layout = DEFAULT_LAYOUT
+) =>
   renderToStaticMarkup(
     <AppView
       state={appState}
       settings={settings}
+      layout={layout}
       onSettingChange={noop}
+      onLayoutChange={noop}
       measure={text => text.length * 10}
       onContentChange={noop}
       onOpenMindmap={noop}
@@ -59,13 +66,14 @@ const loaded: AppAction = { type: 'listLoaded', token: 1, items };
 const open: AppAction = { type: 'loginOpened' };
 const submitted: AppAction = { type: 'loginSubmitted' };
 
-/** The markup of one of the four menus. */
-const menu = (out: string, index: 0 | 1 | 2 | 3) =>
+/** The markup of one of the five menus. */
+const menu = (out: string, index: 0 | 1 | 2 | 3 | 4) =>
   out.split('role="menu"')[index + 1].split('</header>')[0];
 const history = (out: string) => menu(out, 0).split(/<button[^>]*aria-haspopup/)[0];
 const editMenu = (out: string) => menu(out, 1).split(/<button[^>]*aria-haspopup/)[0];
-const settingsMenu = (out: string) => menu(out, 2).split(/<button[^>]*aria-haspopup/)[0];
-const session = (out: string) => menu(out, 3);
+const layoutMenu = (out: string) => menu(out, 2).split(/<button[^>]*aria-haspopup/)[0];
+const settingsMenu = (out: string) => menu(out, 3).split(/<button[^>]*aria-haspopup/)[0];
+const session = (out: string) => menu(out, 4);
 const dialogs = (out: string) => out.match(/<dialog[\s\S]*?<\/dialog>/g) ?? [];
 const loginDialog = (out: string) => dialogs(out)[0]!;
 const deleteDialog = (out: string) => dialogs(out)[1]!;
@@ -80,7 +88,6 @@ it('always shows the frame: title, the menus and the status line', () => {
   expect(out).toContain('Session');
   expect(out).toContain('Getting things ready');
   expect(out).toContain('Checking…');
-  expect(out).not.toContain('>Layout<'); // menus that come later are not rendered
 });
 
 it('signed out: offers login and an empty history', () => {
@@ -213,6 +220,7 @@ describe('session menu', () => {
 it('opens the session menu towards the inside of the window', () => {
   const aligns = view(initialState).match(/data-align="[a-z]+"/g);
   expect(aligns).toEqual([
+    'data-align="start"',
     'data-align="start"',
     'data-align="start"',
     'data-align="start"',
@@ -451,11 +459,11 @@ describe('settings menu', () => {
       .filter(button => button.includes('aria-checked="true"'))
       .map(button => button.replace(/<[^>]*>/g, ''));
 
-  it('sits between the Edit and Session menus', () => {
+  it('sits between the Layout and Session menus', () => {
     const labels = view(initialState)
       .match(/<button[^>]*aria-haspopup="menu"[^>]*>[^<]*/g)!
       .map(tag => tag.replace(/^<[^>]*>/, ''));
-    expect(labels).toEqual(['History', 'Edit', 'Settings', 'Session']);
+    expect(labels).toEqual(['History', 'Edit', 'Layout', 'Settings', 'Session']);
   });
 
   it('orders the headings, items and separators', () => {
@@ -517,5 +525,92 @@ describe('settings menu', () => {
       showLastMindmap: true,
     };
     expect(checked(initialState, changed)).toEqual(['36', 'Right Only', 'On', 'Hide', 'On']);
+  });
+});
+
+describe('layout menu and status bar controls', () => {
+  const checkedLayout = (layout: Layout) =>
+    buttons(layoutMenu(view(initialState, DEFAULT_SETTINGS, layout)))
+      .filter(button => button.includes('aria-checked="true"'))
+      .map(button => button.replace(/<[^>]*>/g, ''));
+
+  const layoutGroup = (out: string) =>
+    /<div[^>]*role="group"[^>]*aria-label="Layout"[^>]*>[\s\S]*?<\/div>/.exec(footer(out))?.[0] ??
+    '';
+
+  const pressedButtons = (layout: Layout) =>
+    buttons(layoutGroup(view(initialState, DEFAULT_SETTINGS, layout)))
+      .filter(button => button.includes('aria-pressed="true"'))
+      .map(button => /aria-label="([^"]+)"/.exec(button)?.[1]);
+
+  it('orders the four enabled radio items in the Layout menu', () => {
+    const out = layoutMenu(view(state(signedOut)));
+    const items = buttons(out);
+    expect(items).toHaveLength(4);
+    for (const item of items) {
+      expect(item).toContain('role="menuitemradio"');
+      expect(item).not.toContain('disabled');
+    }
+    expect(items.map(item => item.replace(/<[^>]*>/g, ''))).toEqual([
+      'Focus on MindMap',
+      'Focus on Text',
+      'MindMap only',
+      'Text only',
+    ]);
+  });
+
+  it('checks the matching preset and clears marks on a custom ratio', () => {
+    expect(checkedLayout({ kind: 'split', ratio: 1 / 3 })).toEqual(['Focus on MindMap']);
+    expect(checkedLayout({ kind: 'split', ratio: 2 / 3 })).toEqual(['Focus on Text']);
+    expect(checkedLayout({ kind: 'mindmapOnly' })).toEqual(['MindMap only']);
+    expect(checkedLayout({ kind: 'textOnly' })).toEqual(['Text only']);
+    expect(checkedLayout({ kind: 'split', ratio: 0.5 })).toEqual([]);
+  });
+
+  it('keeps role="status" on the status text without the layout buttons', () => {
+    const out = footer(view(initialState));
+    const statusRegion = out.split('<div')[0] ?? '';
+    expect(statusRegion).toContain('role="status"');
+    expect(statusRegion).toContain('Getting things ready');
+    expect(statusRegion).not.toContain('aria-pressed');
+    expect(out).not.toMatch(/<footer[^>]*role="status"/);
+
+    const group = layoutGroup(out);
+    expect(buttons(group)).toHaveLength(4);
+    expect(pressedButtons({ kind: 'split', ratio: 1 / 3 })).toEqual(['Focus on MindMap']);
+    expect(pressedButtons({ kind: 'split', ratio: 2 / 3 })).toEqual(['Focus on Text']);
+    expect(pressedButtons({ kind: 'mindmapOnly' })).toEqual(['MindMap only']);
+    expect(pressedButtons({ kind: 'textOnly' })).toEqual(['Text only']);
+    expect(pressedButtons({ kind: 'split', ratio: 0.5 })).toEqual([]);
+  });
+
+  it('renders a draggable separator only in split mode with aria-valuenow', () => {
+    const splitOut = view(initialState, DEFAULT_SETTINGS, { kind: 'split', ratio: 0.4 });
+    expect(splitOut).toContain('role="separator"');
+    expect(splitOut).toContain('aria-orientation="vertical"');
+    expect(splitOut).toContain('aria-label="Resize editor and mindmap panes"');
+    expect(splitOut).toContain('aria-valuemin="15"');
+    expect(splitOut).toContain('aria-valuemax="85"');
+    expect(splitOut).toContain('aria-valuenow="40"');
+    expect(splitOut).not.toContain('style=');
+
+    const mapOnlyOut = view(initialState, DEFAULT_SETTINGS, { kind: 'mindmapOnly' });
+    expect(mapOnlyOut).not.toContain('role="separator"');
+    expect(mapOnlyOut).toContain('aria-hidden="true"');
+
+    const textOnlyOut = view(initialState, DEFAULT_SETTINGS, { kind: 'textOnly' });
+    expect(textOnlyOut).not.toContain('role="separator"');
+  });
+
+  it('passes visible=false to MindmapView only in textOnly mode', () => {
+    mindmapViewProps.mockClear();
+    view(initialState, DEFAULT_SETTINGS, { kind: 'textOnly' });
+    expect(mindmapViewProps.mock.calls.at(-1)?.[0].visible).toBe(false);
+
+    view(initialState, DEFAULT_SETTINGS, { kind: 'mindmapOnly' });
+    expect(mindmapViewProps.mock.calls.at(-1)?.[0].visible).toBe(true);
+
+    view(initialState, DEFAULT_SETTINGS, { kind: 'split', ratio: 0.5 });
+    expect(mindmapViewProps.mock.calls.at(-1)?.[0].visible).toBe(true);
   });
 });
