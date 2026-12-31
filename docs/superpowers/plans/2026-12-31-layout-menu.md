@@ -67,7 +67,7 @@
   - `export function readLayout(storage: Pick<Storage, 'getItem'>): Layout`
   - `export function writeLayout(storage: Pick<Storage, 'setItem'>, layout: Layout): boolean`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/layout/layout.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/layout/layout.test.ts`）**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -261,12 +261,12 @@ describe('readLayout and writeLayout', () => {
 });
 ```
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/layout/layout.test.ts`
 Expected: FAIL（`./layout` が存在しない）
 
-- [ ] **Step 3: `src/layout/layout.ts` を実装する**
+- [x] **Step 3: `src/layout/layout.ts` を実装する**
 
 ```ts
 // Pure layout state, split ratio math, and localStorage persistence for the two panes.
@@ -403,12 +403,12 @@ export function writeLayout(storage: Pick<Storage, 'setItem'>, layout: Layout): 
 }
 ```
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors、新規警告 0）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/layout/layout.ts src/layout/layout.test.ts
