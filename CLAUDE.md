@@ -27,7 +27,7 @@ npm run format       # prettier --write on src
 ## Layout of `src/`
 
 - `ui/` — UI parts and `tokens.ts`
-- `mindmap/` — parsing, layout and SVG drawing
+- `mindmap/` — parsing, layout and SVG drawing, plus copy formatters (`exportText.ts`) and PNG/JPEG export (`exportImage.ts`)
 - `editor/` — the textarea editor and its text operations
 - `data/` — the mindmap type and store implementations (Firestore and `chrome.storage.local`)
 - `settings/` — reads user settings from `localStorage`
@@ -53,6 +53,7 @@ Real user data already exists, so changes to storage need a migration path.
 - Network hosts must be allowed by `content_security_policy.extension_pages` in `manifest.json`.
 - The CSP has `style-src 'self'; font-src 'self'`: no `<style>` elements or `style` attributes in HTML, and no `data:` fonts (hence `assetsInlineLimit: 0` in `vite.config.ts`).
 - `minimum_chrome_version` is 135 (command invokers). Raise it when a newer feature is used.
+- Clipboard and image export can be exercised on the built `dist/` served with the manifest's CSP header, but that is not a `chrome-extension://` page: load `dist/` as an unpacked extension for the final check.
 
 ## Sensitive files — never commit, never print contents
 
@@ -69,3 +70,11 @@ Real user data already exists, so changes to storage need a migration path.
 - `AppView` gets everything through props; state transitions live in `app/appState.ts`; UI copy is English-only and lives in `app/messages.ts` and `app/authErrors.ts`.
 - Bundled fonts are `Nunito` (UI & mindmap SVG, `--mm-font`) and `JetBrains Mono` (editor, `--mm-font-mono`).
 - There is no DOM test environment, so UI checks need a browser: the wiring of `Editor.tsx`, `MindmapView.tsx` and `AppView` is verified on the preview page.
+- Because of that, logic lives in pure functions outside components (`editor/textOps.ts`, `mindmap/exportText.ts`, `mindmap/exportImage.ts`) so it can be unit-tested in node.
+- `npm run lint` reports 23 known `no-console` warnings; the bar is 0 errors and no new warnings.
+- `.superpowers/` is git-ignored scratch for plan execution; nothing there is a source of truth.
+
+## Gotchas
+
+- The mindmap text is parsed per line: indentation is read from the first characters of a line and `**` / `~~` markers must open and close on the same line. Anything that inserts text into the editor must work line by line (see `wrapLines` in `editor/textOps.ts`), or `parse()` returns `null` and the whole diagram disappears.
+- Strike-through is parsed before bold, so `~~**x**~~` renders but `**~~x~~**` shows literal asterisks.
