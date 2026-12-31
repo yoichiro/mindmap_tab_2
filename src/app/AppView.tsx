@@ -50,19 +50,21 @@ import styles from './AppView.module.css';
 
 interface PaneFractionsProps {
   target: RefObject<HTMLDivElement | null>;
+  anchor: RefObject<HTMLDivElement | null>;
   isSplit: boolean;
   ratio: number;
 }
 
-// Runs before MindmapView's layout effect (earlier sibling) so centering reads the new width.
-function PaneFractions({ target, isSplit, ratio }: PaneFractionsProps) {
+// Placed after the editor Card (so anchor.current is attached on initial mount before
+// panesRef.current) and before the mindmap Card (so centering reads the new width).
+function PaneFractions({ target, anchor, isSplit, ratio }: PaneFractionsProps) {
   useBrowserLayoutEffect(() => {
-    const el = target.current;
+    const el = target.current ?? anchor.current?.parentElement;
     if (!el || !isSplit) return;
     const { editor: edFr, map: mapFr } = gridFractions(ratio);
     el.style.setProperty('--mm-editor-fr', edFr);
     el.style.setProperty('--mm-map-fr', mapFr);
-  }, [target, isSplit, ratio]);
+  }, [target, anchor, isSplit, ratio]);
   return null;
 }
 
@@ -414,6 +416,7 @@ export function AppView({
   const [focusRequests, setFocusRequests] = useState(0);
   const [hasSelection, setHasSelection] = useState(false);
   const panesRef = useRef<HTMLDivElement>(null);
+  const editorCardRef = useRef<HTMLDivElement>(null);
   const [dragRatio, setDragRatio] = useState<number | null>(null);
   const dragRatioRef = useRef<number | null>(null);
   const active = activePreset(layout);
@@ -665,8 +668,8 @@ export function AppView({
             .filter(Boolean)
             .join(' ')}
         >
-          <PaneFractions target={panesRef} isSplit={isSplit} ratio={effectiveRatio} />
           <Card
+            ref={editorCardRef}
             className={
               layout.kind === 'mindmapOnly' ? `${styles.pane} ${styles.hidden}` : styles.pane
             }
@@ -680,6 +683,12 @@ export function AppView({
               ariaLabel={MSG.editorLabel}
             />
           </Card>
+          <PaneFractions
+            target={panesRef}
+            anchor={editorCardRef}
+            isSplit={isSplit}
+            ratio={effectiveRatio}
+          />
           {isSplit && (
             <div
               role="separator"

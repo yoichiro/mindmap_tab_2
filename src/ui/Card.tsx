@@ -1,6 +1,18 @@
-import type { ReactNode } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import styles from './Card.module.css';
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={className ? `${styles.card} ${className}` : styles.card}>{children}</div>;
+export interface CardProps {
+  className?: string;
+  children: ReactNode;
 }
+
+export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
+  { className, children },
+  ref
+) {
+  return (
+    <div ref={ref} className={className ? `${styles.card} ${className}` : styles.card}>
+      {children}
+    </div>
+  );
+});
