@@ -317,7 +317,7 @@ export interface MindmapSvgProps { layout: MindmapLayout; title: string; lineCol
 export function MindmapSvg(props: MindmapSvgProps): JSX.Element;
 ```
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 `tokens.test.ts`: `cssVariables()['--mm-ink']` が `'#2D2A32'`、`['--mm-active-line']` が `'#FFF3BF'`、`['--mm-line-card']` が `'2.5px'`、`['--mm-radius-card']` が `'16px'`。
 
@@ -362,11 +362,11 @@ it('puts a yellow marker behind bold text', () => {
 });
 ```
 
-- [ ] **Step 2: 失敗を確認 → `tokens.ts` と `MindmapSvg.tsx` を実装**
+- [x] **Step 2: 失敗を確認 → `tokens.ts` と `MindmapSvg.tsx` を実装**
 
 描く順: 線（背面）→ 各ノードの影（`shadowNode` だけ右下にずらした同じ形、ink か `mutedLine`）→ 箱（`rx = radiusNode × fontSize / 13`、線 2.5）→ 太字のマーカー（文字の下半分の高さ、角丸）→ 文字。文字は `<text>` をセグメントごとに置き、`dominant-baseline="central"`、`font-family={FONT_FAMILY}`、通常 500・太字 700。線は 3 次ベジェ `M x1 y1 C mx y1 mx y2 x2 y2`（`mx` は両端の中間）、`stroke-linecap="round"`、`fill="none"`。リンクは `<a href target rel>` で囲んだ `<text>`（`fill = link`、`text-decoration="underline"`）。`onNodeClick` はリンク以外の箱と文字のクリックで `position` を渡す。
 
-- [ ] **Step 3: チェックポイント**
+- [x] **Step 3: チェックポイント**
 
 ---
 
