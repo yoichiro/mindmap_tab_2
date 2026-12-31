@@ -42,7 +42,7 @@
     - `prepareExportSvg(svgMarkup: string, options: { width: number; height: number; background?: string; fontFaceCss?: string }): string`
     - `exportSvgAsImage(svg: SVGSVGElement, title: string, format: ExportImageFormat): Promise<void>`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/mindmap/exportText.test.ts`, `src/mindmap/exportImage.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/mindmap/exportText.test.ts`, `src/mindmap/exportImage.test.ts`）**
 
 `src/mindmap/exportText.test.ts`:
 - `formatPlainText` が入力テキストをそのまま返すこと
@@ -55,12 +55,12 @@
 - `sanitizeFilename` が禁止文字（`/\:*?"<>|`）や制御文字を `_` に置換し、前後の空白・末尾のドットを落とし、空文字なら `'mindmap'` を返すこと
 - `prepareExportSvg` が `xmlns` を保証し、`fontFaceCss` 指定時に `<defs><style>...</style></defs>` を挿入し、`background` 指定時（JPEG 用 `#FFFBEF`）に最背面 `<rect>` を挿入し、`background` 省略時（PNG 用）には背景 `<rect>` を挿入しないこと
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/mindmap/exportText.test.ts src/mindmap/exportImage.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: `src/mindmap/exportText.ts` と `src/mindmap/exportImage.ts` を実装する**
+- [x] **Step 3: `src/mindmap/exportText.ts` と `src/mindmap/exportImage.ts` を実装する**
 
 - `exportText.ts`: `escapeHtml` で `&`, `<`, `>`, `"`, `'` をエスケープ。`safeHref` を `src/mindmap/layout.ts` から再利用。
 - `exportImage.ts`:
@@ -68,12 +68,12 @@ Expected: FAIL
   - `collectNunitoFontCss()`: `document.styleSheets` から `Nunito` の `CSSFontFaceRule` を走査し、`url(...)` のローカル `.woff2` を `fetch` → Base64 Data URI 化して `@font-face` CSS を生成（例外時は空文字で安全にフォールバック）。
   - `exportSvgAsImage(svg, title, format)`: `XMLSerializer` で SVG を文字列化 → `prepareExportSvg`（`format === 'jpeg'` のとき `background: colors.bg`、`png` は省略）→ `Blob` + `URL.createObjectURL` → `Image` 読み込み → `width * 2` × `height * 2` `<canvas>` へ描画 → `canvas.toBlob` → `<a download="${sanitizeFilename(title)}.${ext}">` クリック → `finally` で確実に `revokeObjectURL`。
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/mindmap/exportText.ts src/mindmap/exportText.test.ts src/mindmap/exportImage.ts src/mindmap/exportImage.test.ts
@@ -95,29 +95,29 @@ git commit -m "Add pure text/HTML formatters and SVG-to-PNG/JPEG export utilitie
   - `AppAction` に `{ type: 'statusNotified'; text: string }` を追加
   - `MindmapViewHandle`（`getSvgElement(): SVGSVGElement | null`）を `src/mindmap/MindmapView.tsx` からエクスポート
 
-- [ ] **Step 1: 失敗するテストを書く（`messages.test.ts`, `appState.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`messages.test.ts`, `appState.test.ts`）**
 
 - `src/app/messages.test.ts`: 仕様書セクション 4.4 の 14 キーすべてを検証。
 - `src/app/appState.test.ts`: `{ type: 'statusNotified', text: 'Copied as Markdown' }` が `status: { text: 'Copied as Markdown', busy: false }` をセットし、他フィールドを変更しないこと。
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/messages.test.ts src/app/appState.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: `messages.ts`, `appState.ts`, `MindmapSvg.tsx`, `MindmapView.tsx` を実装する**
+- [x] **Step 3: `messages.ts`, `appState.ts`, `MindmapSvg.tsx`, `MindmapView.tsx` を実装する**
 
 1. `src/app/messages.ts`: 14 キーを追加。
 2. `src/app/appState.ts`: `statusNotified` アクションと reducer 分岐を追加。
 3. `src/mindmap/MindmapSvg.tsx`: `svgRef?: Ref<SVGSVGElement>` プロパティを追加し `<svg ref={svgRef} ...>` に接続。
 4. `src/mindmap/MindmapView.tsx`: `export interface MindmapViewHandle { getSvgElement(): SVGSVGElement | null; }` を定義し、`forwardRef` + `useImperativeHandle` で `svgRef.current` を返すように変更。
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/app/messages.ts src/app/messages.test.ts src/app/appState.ts src/app/appState.test.ts src/mindmap/MindmapSvg.tsx src/mindmap/MindmapView.tsx src/mindmap/MindmapView.test.tsx
@@ -138,19 +138,19 @@ git commit -m "Add Edit menu messages, statusNotified action, and MindmapView SV
 - Consumes: Task 1 の `exportText.ts` / `exportImage.ts`, Task 2 の `MSG` / `statusNotified` / `MindmapViewHandle`
 - Produces: 完全な `Edit` メニュー（8 項目）とステータス通知・フォーカス復帰
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
 
 - `Edit` メニューに全 8 項目（`Bold`, `Strike Through`, `Copy as Plain Text`, `Copy as Markdown`, `Copy as HTML`, `Export as PNG`, `Export as JPEG`, `Delete…`）と 3 本の区切り線が表示されること
 - 本文が空のとき、`Bold` / `Strike Through` / Copy 3 種 / Export 2 種がすべて `disabled` であること
 - 有効なマインドマップ本文があるとき、Copy 3 種と Export 2 種が有効になり、`Bold` / `Strike Through` は選択無しなら `disabled` のままであること
 - パース不能な本文（例: `'\tindented'`）のとき、`Copy as Plain Text` のみ有効で、`Copy as Markdown` / `Copy as HTML` / `Export as PNG` / `Export as JPEG` は `disabled` であること
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/AppView.test.tsx`
 Expected: FAIL
 
-- [ ] **Step 3: `AppView.tsx`, `App.tsx`, `AppSamples.tsx`, `CLAUDE.md` を実装する**
+- [x] **Step 3: `AppView.tsx`, `App.tsx`, `AppSamples.tsx`, `CLAUDE.md` を実装する**
 
 1. `src/app/AppView.tsx`:
    - `AppViewProps` に `onNotify: (text: string) => void` を追加。
@@ -165,7 +165,7 @@ Expected: FAIL
 3. `src/dev/AppSamples.tsx`: `onNotify={text => dispatch({ type: 'statusNotified', text })}` を `AppView` へ渡す。
 4. `CLAUDE.md`: 新しい仕様書・計画へのリンクを追記する。
 
-- [ ] **Step 4: 最終チェックポイントを実行する**
+- [x] **Step 4: 最終チェックポイントを実行する**
 
 Run:
 ```bash
@@ -173,7 +173,7 @@ npm test && npm run type-check && npm run lint && npm run build
 ```
 Expected: 全テスト PASS、type-check / lint / build すべてエラー 0。
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/app/AppView.tsx src/app/AppView.test.tsx src/app/App.tsx src/dev/AppSamples.tsx CLAUDE.md
