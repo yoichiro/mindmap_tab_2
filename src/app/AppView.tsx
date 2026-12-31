@@ -15,6 +15,7 @@ import { Menu, MenuHeading, MenuItem } from '../ui/Menu';
 import { TextField } from '../ui/TextField';
 import type { AppState } from './appState';
 import { formatDateTime } from './formatDate';
+import { shouldFocusPassword } from './loginFocus';
 import { MSG } from './messages';
 import styles from './AppView.module.css';
 
@@ -96,6 +97,15 @@ interface LoginFormProps {
 // Mounted only while the dialog is open, so the password never outlives the dialog.
 function LoginForm({ email, onEmailChange, busy, error, onSubmit }: LoginFormProps) {
   const [password, setPassword] = useState('');
+  const form = useRef<HTMLFormElement>(null);
+  const wasBusy = useRef(busy);
+
+  useEffect(() => {
+    if (shouldFocusPassword(wasBusy.current, busy, error)) {
+      form.current?.querySelector<HTMLInputElement>('input[type="password"]')?.focus();
+    }
+    wasBusy.current = busy;
+  }, [busy, error]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -104,7 +114,7 @@ function LoginForm({ email, onEmailChange, busy, error, onSubmit }: LoginFormPro
 
   return (
     // The app words every error itself, so the browser's own validation is off.
-    <form noValidate onSubmit={handleSubmit}>
+    <form ref={form} noValidate onSubmit={handleSubmit}>
       <TextField
         label={MSG.email}
         type="email"

@@ -1,5 +1,5 @@
-// Every user facing string. The wording follows the design document; editorLabel comes from
-// the implementation plan.
+// Every user facing string. The wording follows the design document, except two labels it does not
+// word: editorLabel comes from the implementation plan, and close names the dialog's × button.
 export const MSG = {
   preparing: '準備しています',
   signedOut: 'ログインすると、保存してあるマインドマップを開けます',

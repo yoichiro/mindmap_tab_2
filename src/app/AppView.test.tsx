@@ -142,12 +142,12 @@ describe('history menu', () => {
   });
 
   it('marks only the open mindmap', () => {
-    const [second, first] = buttons(
+    const [opened, other] = buttons(
       rows(state(signedIn, started, loaded, { type: 'mindmapOpened', id: 'a' }))
     );
-    expect(second).toContain('Old');
-    expect(second).toContain('aria-checked="true"');
-    expect(first).toContain('aria-checked="false"');
+    expect(opened).toContain('Old');
+    expect(opened).toContain('aria-checked="true"');
+    expect(other).toContain('aria-checked="false"');
   });
 
   it('leaves out an unknown creation time', () => {
