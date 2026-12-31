@@ -77,6 +77,7 @@ export function createAutoSaver(
 
   const runSave = async () => {
     if (cancelled || !pending) return;
+    clearTimer();
     const { openId, content } = pending;
     pending = null;
     const targetId = openId ?? resolvedId;
@@ -109,6 +110,7 @@ export function createAutoSaver(
     };
     inFlight = loop().finally(() => {
       inFlight = null;
+      resolvedId = null;
     });
     return inFlight;
   };
@@ -116,7 +118,6 @@ export function createAutoSaver(
   return {
     schedule(openId, content) {
       if (cancelled) return;
-      if (openId !== null) resolvedId = openId;
       pending = { openId, content };
       clearTimer();
       timer = setTimeout(() => {
@@ -132,6 +133,7 @@ export function createAutoSaver(
     cancel() {
       cancelled = true;
       pending = null;
+      resolvedId = null;
       clearTimer();
     },
   };

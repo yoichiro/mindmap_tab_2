@@ -173,6 +173,91 @@ describe('createAutoSaver', () => {
       { type: 'saveFailed' },
     ]);
   });
+
+  it('creates a new mindmap and skips whitespace drafts when openId is null after a prior save', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const first: Mindmap = { id: 'id-1', content: 'First', created: 100, updated: 100 };
+    const second: Mindmap = { id: 'id-2', content: 'Second', created: 200, updated: 200 };
+    const store = {
+      list: vi.fn(),
+      create: vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second),
+      update: vi.fn(async () => ({ updated: 150 })),
+      remove: vi.fn(),
+    };
+    const saver = createAutoSaver(store, dispatch, 100);
+
+    // Prior create and update finish
+    saver.schedule(null, 'First');
+    await vi.advanceTimersByTimeAsync(100);
+    saver.schedule('id-1', 'First edited');
+    await vi.advanceTimersByTimeAsync(100);
+
+    // New mindmap with whitespace-only draft should be skipped
+    saver.schedule(null, '   \n\t ');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.update).toHaveBeenCalledTimes(1);
+    expect(store.create).toHaveBeenCalledTimes(1);
+
+    // New mindmap with content should call create, not update on id-1
+    saver.schedule(null, 'Second');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.create).toHaveBeenCalledTimes(2);
+    expect(store.create).toHaveBeenLastCalledWith('Second');
+    expect(store.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('updates an existing mindmap and dispatches saveStarted and saveUpdated', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(async () => ({ updated: 250 })),
+      remove: vi.fn(),
+    };
+    const saver = createAutoSaver(store, dispatch, 100);
+    saver.schedule('id-1', 'Updated text');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.update).toHaveBeenCalledWith('id-1', 'Updated text');
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([
+      { type: 'saveStarted' },
+      { type: 'saveUpdated', id: 'id-1', content: 'Updated text', updated: 250 },
+    ]);
+  });
+
+  it('flush() immediately executes a pending debounced save before delayMs elapses', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(async () => ({ updated: 300 })),
+      remove: vi.fn(),
+    };
+    const saver = createAutoSaver(store, dispatch, 800);
+    saver.schedule('id-1', 'Flushed');
+    expect(store.update).not.toHaveBeenCalled();
+    await saver.flush();
+    expect(store.update).toHaveBeenCalledWith('id-1', 'Flushed');
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([
+      { type: 'saveStarted' },
+      { type: 'saveUpdated', id: 'id-1', content: 'Flushed', updated: 300 },
+    ]);
+  });
+
+  it('cancel() prevents a pending debounced save from firing when delayMs elapses', async () => {
+    const dispatch = vi.fn<(action: AppAction) => void>();
+    const store = {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(async () => ({ updated: 300 })),
+      remove: vi.fn(),
+    };
+    const saver = createAutoSaver(store, dispatch, 100);
+    saver.schedule('id-1', 'Cancelled');
+    saver.cancel();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.update).not.toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
 });
 
 describe('submitDelete', () => {
