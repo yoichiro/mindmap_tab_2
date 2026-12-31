@@ -1,9 +1,12 @@
 // The whole screen, drawn from the app state. It knows nothing about where the data comes from.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { mindmapName } from '../data/mindmap';
 import { Editor, type EditorHandle } from '../editor/Editor';
+import { exportSvgAsImage } from '../mindmap/exportImage';
+import { formatHtml, formatMarkdown, formatPlainText } from '../mindmap/exportText';
 import type { MeasureText } from '../mindmap/layout';
-import { MindmapView } from '../mindmap/MindmapView';
+import { MindmapView, type MindmapViewHandle } from '../mindmap/MindmapView';
+import { parse } from '../mindmap/parser';
 import type { Settings } from '../settings/settings';
 import { AlertBanner } from '../ui/AlertBanner';
 import { Button } from '../ui/Button';
@@ -35,6 +38,7 @@ export interface AppViewProps {
   onDeleteRequest: () => void;
   onDeleteClose: () => void;
   onDeleteConfirm: () => void;
+  onNotify: (text: string) => void;
 }
 
 interface HistoryItemsProps {
@@ -167,12 +171,19 @@ export function AppView({
   onDeleteRequest,
   onDeleteClose,
   onDeleteConfirm,
+  onNotify,
 }: AppViewProps) {
   const { auth, list, openId, content, status, login, loginEmail, deleteDialog } = state;
   const editor = useRef<EditorHandle>(null);
+  const mindmapRef = useRef<MindmapViewHandle>(null);
   const [selections, setSelections] = useState(0);
-  const [newSelections, setNewSelections] = useState(0);
+  const [focusRequests, setFocusRequests] = useState(0);
+  const [hasSelection, setHasSelection] = useState(false);
   const wasDeleteOpen = useRef(deleteDialog.open);
+
+  const hasText = content.trim().length > 0;
+  const parsedRoot = useMemo(() => parse(content, settings), [content, settings]);
+  const hasDiagram = parsedRoot !== null;
 
   // An effect, because the menu gives the focus to its trigger right after the selection.
   useEffect(() => {
@@ -180,8 +191,8 @@ export function AppView({
   }, [selections]);
 
   useEffect(() => {
-    if (newSelections > 0) editor.current?.focus();
-  }, [newSelections]);
+    if (focusRequests > 0) editor.current?.focus();
+  }, [focusRequests]);
 
   useEffect(() => {
     if (wasDeleteOpen.current && !deleteDialog.open && openId === null) {
@@ -195,6 +206,32 @@ export function AppView({
     setSelections(count => count + 1);
   };
 
+  const wrapSelection = (marker: '**' | '~~') => {
+    const selected = editor.current?.getSelectedText() ?? '';
+    if (!selected) return;
+    editor.current?.replaceSelection(`${marker}${selected}${marker}`);
+    setFocusRequests(count => count + 1);
+  };
+
+  const copyText = (text: string, successMessage: string) => {
+    void navigator.clipboard.writeText(text).then(
+      () => onNotify(successMessage),
+      () => onNotify(MSG.copyFailed)
+    );
+  };
+
+  const exportImage = (format: 'png' | 'jpeg') => {
+    const svg = mindmapRef.current?.getSvgElement();
+    if (!svg) {
+      onNotify(MSG.exportFailed);
+      return;
+    }
+    void exportSvgAsImage(svg, mindmapName(content), format).then(
+      () => onNotify(format === 'png' ? MSG.exportedPng : MSG.exportedJpeg),
+      () => onNotify(MSG.exportFailed)
+    );
+  };
+
   return (
     <div className={styles.app}>
       <header className={styles.header}>
@@ -206,7 +243,7 @@ export function AppView({
               <MenuItem
                 onSelect={() => {
                   onNewMindmap();
-                  setNewSelections(count => count + 1);
+                  setFocusRequests(count => count + 1);
                 }}
               >
                 {MSG.newMindmap}
@@ -217,6 +254,39 @@ export function AppView({
           <HistoryItems list={list} openId={openId} onSelect={selectMindmap} />
         </Menu>
         <Menu label={MSG.editMenu}>
+          <MenuItem disabled={!hasSelection} onSelect={() => wrapSelection('**')}>
+            {MSG.editBold}
+          </MenuItem>
+          <MenuItem disabled={!hasSelection} onSelect={() => wrapSelection('~~')}>
+            {MSG.editStrikeThrough}
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem
+            disabled={!hasText}
+            onSelect={() => copyText(formatPlainText(content), MSG.copiedPlainText)}
+          >
+            {MSG.copyPlainText}
+          </MenuItem>
+          <MenuItem
+            disabled={!hasDiagram}
+            onSelect={() => parsedRoot && copyText(formatMarkdown(parsedRoot), MSG.copiedMarkdown)}
+          >
+            {MSG.copyMarkdown}
+          </MenuItem>
+          <MenuItem
+            disabled={!hasDiagram}
+            onSelect={() => parsedRoot && copyText(formatHtml(parsedRoot), MSG.copiedHtml)}
+          >
+            {MSG.copyHtml}
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem disabled={!hasDiagram} onSelect={() => exportImage('png')}>
+            {MSG.exportPng}
+          </MenuItem>
+          <MenuItem disabled={!hasDiagram} onSelect={() => exportImage('jpeg')}>
+            {MSG.exportJpeg}
+          </MenuItem>
+          <MenuSeparator />
           <MenuItem disabled={openId === null || deleteDialog.busy} onSelect={onDeleteRequest}>
             {MSG.deleteMenu}
           </MenuItem>
@@ -241,12 +311,14 @@ export function AppView({
               ref={editor}
               value={content}
               onChange={onContentChange}
+              onSelectionChange={setHasSelection}
               placeholder={MSG.editorPlaceholder}
               ariaLabel={MSG.editorLabel}
             />
           </Card>
           <Card className={styles.pane}>
             <MindmapView
+              ref={mindmapRef}
               source={content}
               settings={settings}
               measure={measure}

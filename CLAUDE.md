@@ -8,8 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The original Manifest V2 extension lives in `../mindmap_tab`. It is a read-only reference, not a specification to reproduce.
 
-- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`, `docs/superpowers/specs/2026-12-31-crud-local-storage-and-node-jump-design.md`
-- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`, `docs/superpowers/plans/2026-12-31-crud-local-storage-and-node-jump.md`
+- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`, `docs/superpowers/specs/2026-12-31-crud-local-storage-and-node-jump-design.md`, `docs/superpowers/specs/2026-12-31-edit-menu-copy-and-export-design.md`
+- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`, `docs/superpowers/plans/2026-12-31-crud-local-storage-and-node-jump.md`, `docs/superpowers/plans/2026-12-31-edit-menu-copy-and-export.md`
 - How to add a feature: see section 10.3 of the spec.
 
 ## Commands

@@ -155,6 +155,7 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
           }
           onLogout={() => dispatch(signedOut)}
           onNewMindmap={() => dispatch({ type: 'mindmapNewCreated' })}
+          onNotify={text => dispatch({ type: 'statusNotified', text })}
           onDeleteRequest={() => dispatch({ type: 'deleteOpened' })}
           onDeleteClose={() => dispatch({ type: 'deleteClosed' })}
           onDeleteConfirm={() => {

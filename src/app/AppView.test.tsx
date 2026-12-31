@@ -26,6 +26,7 @@ const view = (appState: AppState) =>
       onDeleteRequest={noop}
       onDeleteClose={noop}
       onDeleteConfirm={noop}
+      onNotify={noop}
     />
   );
 const state = (...actions: AppAction[]) => actions.reduce(reduce, initialState);
@@ -116,7 +117,10 @@ it('login dialog shows the error and the busy label', () => {
 });
 
 describe('history menu', () => {
-  const rows = (appState: AppState) => history(view(appState)).split(/<hr[^>]*\/>/).pop()!;
+  const rows = (appState: AppState) =>
+    history(view(appState))
+      .split(/<hr[^>]*\/>/)
+      .pop()!;
 
   it.each([
     ['before sign-in is known', state(), 'No mindmaps yet'],
@@ -127,11 +131,7 @@ describe('history menu', () => {
       state(signedIn, started, { type: 'listFailed', token: 1 }),
       'Could not load',
     ],
-    [
-      'with no mindmaps',
-      state(signedIn, started, { ...loaded, items: [] }),
-      'No mindmaps yet',
-    ],
+    ['with no mindmaps', state(signedIn, started, { ...loaded, items: [] }), 'No mindmaps yet'],
   ])('shows one unselectable line %s', (_, appState, text) => {
     const out = rows(appState);
     expect(out).toContain(`>${text}</div>`);
@@ -310,18 +310,96 @@ describe('new and edit menus', () => {
   });
 
   it('disables Delete… when no mindmap is open or when delete is busy', () => {
-    const closedDisabled = editMenu(view(state(signedOut)));
+    const deleteButton = (out: string) => buttons(editMenu(out)).find(b => b.includes('Delete…'))!;
+
+    const closedDisabled = deleteButton(view(state(signedOut)));
     expect(closedDisabled).toContain('disabled=""');
-    expect(closedDisabled).toContain('Delete…');
 
     const opened = state(signedIn, started, loaded, { type: 'mindmapOpened', id: 'a' });
-    expect(editMenu(view(opened))).not.toContain('disabled=""');
+    expect(deleteButton(view(opened))).not.toContain('disabled=""');
 
-    const busyState = reduce(
-      reduce(opened, { type: 'deleteOpened' }),
-      { type: 'deleteSubmitted' }
+    const busyState = reduce(reduce(opened, { type: 'deleteOpened' }), { type: 'deleteSubmitted' });
+    expect(deleteButton(view(busyState))).toContain('disabled=""');
+  });
+
+  it('renders all 8 Edit menu items with 3 separators', () => {
+    const out = editMenu(view(state(signedOut)));
+    expect(out.match(/<hr/g)).toHaveLength(3);
+    for (const label of [
+      'Bold',
+      'Strike Through',
+      'Copy as Plain Text',
+      'Copy as Markdown',
+      'Copy as HTML',
+      'Export as PNG',
+      'Export as JPEG',
+      'Delete…',
+    ]) {
+      expect(out).toContain(`>${label}<`);
+    }
+  });
+
+  it('orders the Edit menu items and separators', () => {
+    const out = editMenu(view(state(signedOut)));
+    const entries = out.match(/<hr|<button[^>]*>[^<]*/g)!.map(tag => tag.replace(/^<[^>]*>/, ''));
+    expect(entries).toEqual([
+      'Bold',
+      'Strike Through',
+      '<hr',
+      'Copy as Plain Text',
+      'Copy as Markdown',
+      'Copy as HTML',
+      '<hr',
+      'Export as PNG',
+      'Export as JPEG',
+      '<hr',
+      'Delete…',
+    ]);
+  });
+
+  it('disables formatting, copy, and export items when content is empty', () => {
+    const out = editMenu(view(state(signedOut)));
+    const itemButtons = buttons(out);
+    for (const label of [
+      'Bold',
+      'Strike Through',
+      'Copy as Plain Text',
+      'Copy as Markdown',
+      'Copy as HTML',
+      'Export as PNG',
+      'Export as JPEG',
+    ]) {
+      const btn = itemButtons.find(b => b.includes(`>${label}<`))!;
+      expect(btn).toContain('disabled=""');
+    }
+  });
+
+  it('enables copy and export items for a valid mindmap while formatting stays disabled without selection', () => {
+    const out = editMenu(
+      view(state(signedOut, { type: 'contentChanged', content: 'Root\n\tChild' }))
     );
-    expect(editMenu(view(busyState))).toContain('disabled=""');
+    const itemButtons = buttons(out);
+    for (const label of ['Bold', 'Strike Through']) {
+      expect(itemButtons.find(b => b.includes(`>${label}<`))!).toContain('disabled=""');
+    }
+    for (const label of [
+      'Copy as Plain Text',
+      'Copy as Markdown',
+      'Copy as HTML',
+      'Export as PNG',
+      'Export as JPEG',
+    ]) {
+      expect(itemButtons.find(b => b.includes(`>${label}<`))!).not.toContain('disabled=""');
+    }
+  });
+
+  it('enables only Copy as Plain Text for unparseable non-empty content', () => {
+    const out = editMenu(view(state(signedOut, { type: 'contentChanged', content: '\tindented' })));
+    const itemButtons = buttons(out);
+    expect(itemButtons.find(b => b.includes('>Copy as Plain Text<'))!).not.toContain('disabled=""');
+    for (const label of ['Copy as Markdown', 'Copy as HTML', 'Export as PNG', 'Export as JPEG']) {
+      expect(itemButtons.find(b => b.includes(`>${label}<`))!).toContain('disabled=""');
+    }
   });
 });
 

@@ -115,6 +115,7 @@ function MainContent() {
           dispatch({ type: 'mindmapNewCreated' });
         })();
       }}
+      onNotify={text => dispatch({ type: 'statusNotified', text })}
       onDeleteRequest={() => dispatch({ type: 'deleteOpened' })}
       onDeleteClose={() => dispatch({ type: 'deleteClosed' })}
       onDeleteConfirm={() => {
