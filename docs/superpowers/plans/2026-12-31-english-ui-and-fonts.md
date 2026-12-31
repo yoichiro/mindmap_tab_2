@@ -38,7 +38,7 @@
   - `MONO_FONT_FAMILY = "'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace"`
   - `cssVariables()` に `'--mm-font': FONT_FAMILY` と `'--mm-font-mono': MONO_FONT_FAMILY` の両方を含む
 
-- [ ] **Step 1: フォントパッケージを差し替える**
+- [x] **Step 1: フォントパッケージを差し替える**
 
 Run:
 ```bash
@@ -46,7 +46,7 @@ npm uninstall @fontsource/zen-maru-gothic && npm install @fontsource/nunito @fon
 ```
 Expected: `package.json` の `dependencies` から `@fontsource/zen-maru-gothic` が消え、`@fontsource/nunito` と `@fontsource/jetbrains-mono` が追加される。
 
-- [ ] **Step 2: 失敗するテストを書く（`src/ui/tokens.test.ts`）**
+- [x] **Step 2: 失敗するテストを書く（`src/ui/tokens.test.ts`）**
 
 `src/ui/tokens.test.ts` のインポートと期待値を以下のように更新する:
 ```ts
@@ -78,12 +78,12 @@ expect(Object.keys(vars)).toHaveLength(
 );
 ```
 
-- [ ] **Step 3: テストが失敗することを確認する**
+- [x] **Step 3: テストが失敗することを確認する**
 
 Run: `npx vitest run src/ui/tokens.test.ts`
 Expected: FAIL（`MONO_FONT_FAMILY` が未エクスポート、`FONT_FAMILY` 不一致）
 
-- [ ] **Step 4: `tokens.ts`, `base.css`, `Editor.module.css`, `vite.config.ts` を実装する**
+- [x] **Step 4: `tokens.ts`, `base.css`, `Editor.module.css`, `vite.config.ts` を実装する**
 
 1. `src/ui/tokens.ts`:
 ```ts
@@ -136,7 +136,7 @@ export function cssVariables(): Record<string, string> {
         },
 ```
 
-- [ ] **Step 5: テスト・型・Lint・ビルドとライセンスファイルを確認する**
+- [x] **Step 5: テスト・型・Lint・ビルドとライセンスファイルを確認する**
 
 Run:
 ```bash
@@ -147,7 +147,7 @@ Expected:
 - `dist/licenses/` に `Nunito-OFL.txt` と `JetBrainsMono-OFL.txt` のみ存在（`ZenMaruGothic-OFL.txt` は無し）
 - `dist` のサイズが 7.9M から大幅に縮小している
 
-- [ ] **Step 6: コミットする**
+- [x] **Step 6: コミットする**
 
 ```bash
 git add package.json package-lock.json src/ui/tokens.ts src/ui/tokens.test.ts src/ui/base.css src/editor/Editor.module.css vite.config.ts
@@ -168,7 +168,7 @@ git commit -m "Switch bundled fonts to Nunito for UI and JetBrains Mono for edit
 - Consumes: `MSG`（`src/app/messages.ts`）、`loginErrorMessage`（`src/app/authErrors.ts`）
 - Produces: 仕様書セクション 4 の通りの英語文言一式（`MSG.loaded(1)` が `'Loaded 1 mindmap'`、`MSG.loaded(n)` が `` `Loaded ${n} mindmaps` ``）
 
-- [ ] **Step 1: 失敗するテストを書く（`messages.test.ts`, `authErrors.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`messages.test.ts`, `authErrors.test.ts`）**
 
 1. `src/app/messages.test.ts`:
 ```ts
@@ -252,12 +252,12 @@ describe('loginErrorMessage', () => {
 });
 ```
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/messages.test.ts src/app/authErrors.test.ts`
 Expected: FAIL（日本語と英語の不一致）
 
-- [ ] **Step 3: `messages.ts`, `authErrors.ts`, `index.html`, `preview/index.html` を更新する**
+- [x] **Step 3: `messages.ts`, `authErrors.ts`, `index.html`, `preview/index.html` を更新する**
 
 1. `src/app/messages.ts`:
 ```ts
@@ -319,14 +319,14 @@ export function loginErrorMessage(error: unknown): string {
 3. `src/app/index.html` と `preview/index.html`:
 `<html lang="ja">` を `<html lang="en">` に変更する。
 
-- [ ] **Step 4: 依存テスト（`appState.test.ts`, `actions.test.ts`, `AppView.test.tsx`, `MindmapView.test.tsx`）の期待文字列を英語に更新する**
+- [x] **Step 4: 依存テスト（`appState.test.ts`, `actions.test.ts`, `AppView.test.tsx`, `MindmapView.test.tsx`）の期待文字列を英語に更新する**
 
 - `src/app/appState.test.ts`: `'準備しています'` → `'Getting things ready'`, `'ログアウトしました'` → `'Signed out'`, `'2 件のマインドマップを読み込みました'` → `'Loaded 2 mindmaps'`, `'1 件のマインドマップを読み込みました'` → `'Loaded 1 mindmap'`, `'まだマインドマップがありません'` → `'No mindmaps yet'`, `'「Old」を開きました'` → `'Opened "Old"'`, `'「Untitled」を開きました'` → `'Opened "Untitled"'`
 - `src/app/actions.test.ts`: `'何度も失敗したため、少し時間をおいてから試してください'` → `'Too many attempts. Please wait a moment and try again.'`
 - `src/app/AppView.test.tsx`: すべての日本語期待文字列を `MSG` / `loginErrorMessage` の英語文言に更新（`>ログイン</button>` → `>Sign in</button>` 等も含む）
 - `src/mindmap/MindmapView.test.tsx`: `HINT` を `'Type on the left and your mindmap will appear right here'` に、`'左に文字を書くと'` を `'Type on the left'` に更新
 
-- [ ] **Step 5: チェックポイントを実行する**
+- [x] **Step 5: チェックポイントを実行する**
 
 Run:
 ```bash
@@ -334,7 +334,7 @@ npm test && npm run type-check && npm run lint
 ```
 Expected: 全テスト PASS（23 ファイル）、type-check / lint エラー 0。
 
-- [ ] **Step 6: コミットする**
+- [x] **Step 6: コミットする**
 
 ```bash
 git add src/app/messages.ts src/app/messages.test.ts src/app/authErrors.ts src/app/authErrors.test.ts src/app/appState.test.ts src/app/actions.test.ts src/app/AppView.test.tsx src/mindmap/MindmapView.test.tsx src/app/index.html preview/index.html
@@ -354,21 +354,21 @@ git commit -m "Switch UI copy and auth error messages to friendly English"
 - Consumes: Task 1 のフォントトークン、Task 2 の英語文言
 - Produces: 英語化された UI プレビューページと最新の `CLAUDE.md`
 
-- [ ] **Step 1: `src/dev/AppSamples.tsx` のサンプルマインドマップとラベルを英語に更新する**
+- [x] **Step 1: `src/dev/AppSamples.tsx` のサンプルマインドマップとラベルを英語に更新する**
 
 - `ITEMS` のタイトル・本文を英語化（例: `Weekend Trip`, `Reading List`, `Next Year Goals`, `Moving Checklist`。`Weekend Trip` の中に日本語フォールバック確認用ノードを 1 行残す: `\t\t週末キャンプ (JP fallback)`）。
 - `SAMPLES` の `name` を英語化（`Checking`, `Signed out (empty)`, `Signed out (with text)`, `Loading`, `Loaded`, `Empty list`, `Load failed`, `Sign-in dialog`, `Dialog error`, `Dialog submitting`）。
 
-- [ ] **Step 2: `src/dev/Preview.tsx` のサンプルとラベルを英語に更新する**
+- [x] **Step 2: `src/dev/Preview.tsx` のサンプルとラベルを英語に更新する**
 
 - `NAMES`, `MANY`, `SAMPLE`, `LARGE`, `FORMATTED`, `MAPS`、セクション見出し（`Full Screen`, `Editor`, `Mindmap`, `Buttons`, `Text Fields`, `Alert Banners`, `Dialog`, `Loading Dots`, `Faces`）、ボタン・ダイアログ・ログ文言をすべて英語化（`FORMATTED` 内の 1 行に日本語フォールバック確認テキストを残す）。
 
-- [ ] **Step 3: `CLAUDE.md` を更新する**
+- [x] **Step 3: `CLAUDE.md` を更新する**
 
 - 仕様書・計画への参照に `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md` を追記する。
 - `Conventions` 節に、UI 文言は英語であること、同梱フォントは `Nunito`（UI・図、`--mm-font`）と `JetBrains Mono`（エディタ、`--mm-font-mono`）であることを明記する。
 
-- [ ] **Step 4: 最終チェックポイント（テスト・型・Lint・ビルド・残存日本語スキャン）**
+- [x] **Step 4: 最終チェックポイント（テスト・型・Lint・ビルド・残存日本語スキャン）**
 
 Run:
 ```bash
@@ -382,7 +382,7 @@ Expected:
 - 全テスト PASS、type-check / lint / build エラー 0
 - `src/app/` 等の本体コードに日本語なし（`src/mindmap/measure.test.ts` の日本語フォント読み込みテストのみ許容される場合は確認して残す）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/dev/AppSamples.tsx src/dev/Preview.tsx CLAUDE.md
