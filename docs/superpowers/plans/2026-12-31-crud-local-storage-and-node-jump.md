@@ -41,7 +41,7 @@
   - `LocalStorageArea` & `ChromeLocalMindmapStore` & `createMemoryStorageArea()` in `src/data/chromeLocalStore.ts`
   - `FirestoreMindmapStore` implementing all 4 methods in `src/data/firestoreStore.ts`
 
-- [ ] **Step 1: `src/data/store.ts` に `create` / `update` / `remove` を追加する**
+- [x] **Step 1: `src/data/store.ts` に `create` / `update` / `remove` を追加する**
 
 ```ts
 import type { Mindmap } from './mindmap';
@@ -58,7 +58,7 @@ export interface MindmapStore {
 }
 ```
 
-- [ ] **Step 2: 失敗するテストを書く（`src/data/chromeLocalStore.test.ts` と `src/data/firestoreStore.test.ts`）**
+- [x] **Step 2: 失敗するテストを書く（`src/data/chromeLocalStore.test.ts` と `src/data/firestoreStore.test.ts`）**
 
 `src/data/chromeLocalStore.test.ts`:
 - v2 形式の `contentMap`（`{ "1000": { created: 1000, content: "A", updated: 2000 } }`）を `list()` で読み込めること
@@ -71,12 +71,12 @@ export interface MindmapStore {
 `src/data/firestoreStore.test.ts`:
 - `firebase/firestore` の `collection`, `doc`, `getDocsFromServer`, `addDoc`, `updateDoc`, `deleteDoc` を `vi.mock` で差し替え、`list` / `create` / `update` / `remove` が `users/{uid}/mindmaps` パスと期待フィールドで呼ばれることを検証する。
 
-- [ ] **Step 3: テストが失敗することを確認する**
+- [x] **Step 3: テストが失敗することを確認する**
 
 Run: `npx vitest run src/data/chromeLocalStore.test.ts src/data/firestoreStore.test.ts`
 Expected: FAIL
 
-- [ ] **Step 4: `src/data/chromeLocalStore.ts` と `src/data/firestoreStore.ts` を実装する**
+- [x] **Step 4: `src/data/chromeLocalStore.ts` と `src/data/firestoreStore.ts` を実装する**
 
 `src/data/chromeLocalStore.ts`:
 - `LocalStorageArea`（`get(key: string): Promise<Record<string, unknown>>`, `set(items: Record<string, unknown>): Promise<void>`）を受け取る。
@@ -89,12 +89,12 @@ Expected: FAIL
 - `update(id, content)`: `updateDoc(doc(this.db, 'users', this.userId, 'mindmaps', id), { content, updated: now })` → `{ updated: now }`
 - `remove(id)`: `deleteDoc(doc(this.db, 'users', this.userId, 'mindmaps', id))`
 
-- [ ] **Step 5: チェックポイントを実行する**
+- [x] **Step 5: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors）
 
-- [ ] **Step 6: コミットする**
+- [x] **Step 6: コミットする**
 
 ```bash
 git add src/data/store.ts src/data/chromeLocalStore.ts src/data/chromeLocalStore.test.ts src/data/firestoreStore.ts src/data/firestoreStore.test.ts
@@ -117,7 +117,7 @@ git commit -m "Add CRUD methods to MindmapStore with Firestore and Chrome local 
   - `MenuItem`: `disabled?: boolean`
   - `MSG` in `src/app/messages.ts`: `editMenu`, `newMindmap`, `deleteMenu`, `newCreated`, `saving`, `saved`, `saveFailed`, `deleteTitle`, `deleteConfirm(name)`, `deleteCancel`, `deleteSubmit`, `deleteBusy`, `deleteFailed`, `deleted(name)`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/ui/components.test.tsx`, `src/app/messages.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/ui/components.test.tsx`, `src/app/messages.test.ts`）**
 
 - `src/ui/components.test.tsx`:
   - `<Button variant="danger">Delete</Button>` が danger クラス付きで描画されること
@@ -125,12 +125,12 @@ git commit -m "Add CRUD methods to MindmapStore with Firestore and Chrome local 
 - `src/app/messages.test.ts`:
   - 仕様書セクション 5.4 の全 14 キー（`deleteConfirm('Trip') === 'Delete "Trip"? This cannot be undone.'`, `deleted('Trip') === 'Deleted "Trip"'` を含む）を検証する。
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/ui/components.test.tsx src/app/messages.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: `Button`, `Menu`, `messages.ts` を実装する**
+- [x] **Step 3: `Button`, `Menu`, `messages.ts` を実装する**
 
 1. `src/ui/Button.tsx` / `Button.module.css`:
    - `variant?: 'default' | 'primary' | 'danger'`
@@ -142,12 +142,12 @@ Expected: FAIL
 3. `src/app/messages.ts`:
    - 仕様書セクション 5.4 の 14 キーを追加する。
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/ui/Button.tsx src/ui/Button.module.css src/ui/Menu.tsx src/ui/Menu.module.css src/ui/components.test.tsx src/app/messages.ts src/app/messages.test.ts
@@ -170,7 +170,7 @@ git commit -m "Add danger button, disabled menu item, and CRUD UI messages"
   - `createAutoSaver(store, dispatch, options?)` in `src/app/actions.ts`（`schedule(openId, content)`, `flush()`, `cancel()`）
   - `submitDelete(store, id, name, dispatch)` in `src/app/actions.ts`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/appState.test.ts`, `src/app/actions.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/appState.test.ts`, `src/app/actions.test.ts`）**
 
 `src/app/appState.test.ts`:
 - `auth.kind === 'signedOut'` でも `listLoadStarted` / `listLoaded` / `listFailed` が動作すること
@@ -197,12 +197,12 @@ git commit -m "Add danger button, disabled menu item, and CRUD UI messages"
 - `submitDelete`:
   - `deleteSubmitted` → `store.remove(id)` → 成功で `deleteSucceeded`、失敗で `deleteFailed`（`MSG.deleteFailed`）を dispatch すること
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/appState.test.ts src/app/actions.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: `src/app/appState.ts` と `src/app/actions.ts` を実装する**
+- [x] **Step 3: `src/app/appState.ts` と `src/app/actions.ts` を実装する**
 
 - `src/app/appState.ts`:
   - `isAwaited` を `state.auth.kind !== 'pending' && state.list.kind === 'loading' && token === state.loadToken` に更新。
@@ -212,12 +212,12 @@ Expected: FAIL
   - `DEFAULT_SAVE_DELAY_MS = 800`
   - `createAutoSaver` は内部で `timer`, `pending`（`{ openId: string | null; content: string }`）, `inFlight` Promise, `resolvedId`（`create` 中に採番された最新 `id`）, `cancelled` フラグを管理し、`flush()` が進行中の保存も待機してから返る堅牢な実装にする。
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/app/appState.ts src/app/appState.test.ts src/app/actions.ts src/app/actions.test.ts
@@ -237,7 +237,7 @@ git commit -m "Add CRUD state transitions, debounced auto-save, and delete actio
 - Consumes: Task 1 のストア、Task 2 の UI 部品・文言、Task 3 の state / actions
 - Produces: 完成した CRUD・ローカル保存・ノードジャンプ対応アプリとプレビュー
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
 
 - ヘッダーに `History`、`Edit`、`Session` が表示され、`Layout` / `Settings` はまだ表示されないこと
 - `History` メニューの先頭に `New` があること
@@ -245,12 +245,12 @@ git commit -m "Add CRUD state transitions, debounced auto-save, and delete actio
 - `deleteDialog.open === true` のとき確認ダイアログ（タイトル `Delete mindmap?`、対象名、`Cancel`、`Delete` ボタン）が描画され、エラー時は `AlertBanner`、送信中は `Deleting…` が表示されること
 - `MindmapView` のノードクリック（`onNodeClick`）が `AppView` に配線されていること（`AppView` の `MindmapView` が `onNodeClick` を受け取りノードに `data-node-pos` / クリック可能ハンドラが付与されることを `renderToStaticMarkup` で確認）
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/AppView.test.tsx`
 Expected: FAIL
 
-- [ ] **Step 3: `src/app/AppView.tsx`, `src/app/AppView.module.css`, `src/app/App.tsx`, `src/dev/AppSamples.tsx` を実装する**
+- [x] **Step 3: `src/app/AppView.tsx`, `src/app/AppView.module.css`, `src/app/App.tsx`, `src/dev/AppSamples.tsx` を実装する**
 
 1. `src/app/AppView.tsx` & `AppView.module.css`:
    - Props に `onNewMindmap`, `onDeleteRequest`, `onDeleteClose`, `onDeleteConfirm` を追加。
@@ -269,7 +269,7 @@ Expected: FAIL
 3. `src/dev/AppSamples.tsx`:
    - 新しい props を渡し、プレビュー上で `New` / `Edit → Delete…` / 削除確認ダイアログ（通常・エラー・送信中）が動くようにする。
 
-- [ ] **Step 4: 最終チェックポイントを実行する**
+- [x] **Step 4: 最終チェックポイントを実行する**
 
 Run:
 ```bash
@@ -277,7 +277,7 @@ npm test && npm run type-check && npm run lint && npm run build
 ```
 Expected: 全テスト PASS、type-check / lint / build すべてエラー 0。
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/app/AppView.tsx src/app/AppView.module.css src/app/AppView.test.tsx src/app/App.tsx src/dev/AppSamples.tsx
