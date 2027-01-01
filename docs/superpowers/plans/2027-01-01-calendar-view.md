@@ -47,7 +47,7 @@
   - `export function formatMonthTitle(month: CalendarMonth): string`
   - `export function buildMonthGrid(month: CalendarMonth, events: readonly CalendarEvent[], today: CalendarDate): CalendarCell[]`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/calendar/calendar.test.ts`）**
+- [x] **Step 1: 失敗するテストを書く（`src/calendar/calendar.test.ts`）**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -229,12 +229,12 @@ describe('buildMonthGrid', () => {
 });
 ```
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/calendar/calendar.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: 実装する（`src/calendar/calendar.ts`）**
+- [x] **Step 3: 実装する（`src/calendar/calendar.ts`）**
 
 ```ts
 // Pure date parsing, event extraction, and monthly grid helpers for Calendar View.
@@ -447,12 +447,12 @@ export function buildMonthGrid(
 }
 ```
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors、新規警告 0）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/calendar/calendar.ts src/calendar/calendar.test.ts
