@@ -64,14 +64,14 @@ describe('MindmapSvg markup', () => {
 
   it('paints the centre yellow, level-1 nodes by branch colour and deeper nodes white', () => {
     const html = svg('r\n\ta\n\t\tx\n\tb');
-    expect(html).toContain('fill="#FFD84D"');
+    expect(html).toContain('fill="#F6D509"');
     expect(html).toContain('fill="#6BCB77"'); // branch 0
     expect(html).toContain('fill="#FF7B7B"'); // branch 1
     expect(html).toContain('fill="#FFFFFF"');
   });
 
   it('draws links in ink, or in the branch colour when line colour mode is on', () => {
-    expect(svg('r\n\ta')).toMatch(/<path[^>]* stroke="#2D2A32"[^>]* stroke-width="2.5"/);
+    expect(svg('r\n\ta')).toMatch(/<path[^>]* stroke="#353B43"[^>]* stroke-width="2.5"/);
     expect(svg('r\n\ta', { lineColorMode: true })).toMatch(/<path[^>]* stroke="#6BCB77"/);
   });
 
@@ -85,15 +85,15 @@ describe('MindmapSvg markup', () => {
   });
 
   it('mutes the box only when the whole node is struck through', () => {
-    expect(svg('r\n\t~~a~~')).toContain('stroke="#B9B5AE"');
-    expect(svg('r\n\tb ~~c~~')).not.toContain('stroke="#B9B5AE"');
+    expect(svg('r\n\t~~a~~')).toContain('stroke="#A1B4BC"');
+    expect(svg('r\n\tb ~~c~~')).not.toContain('stroke="#A1B4BC"');
     expect(svg('r\n\tb ~~c~~')).toContain('text-decoration="line-through"');
   });
 
   it('puts a yellow marker behind bold text', () => {
     const html = svg('r\n\t**a**');
     expect(html).toContain('font-weight="700"');
-    expect(html.match(/fill="#FFD84D"/g)!.length).toBeGreaterThanOrEqual(2); // centre box + marker
+    expect(html.match(/fill="#F6D509"/g)!.length).toBeGreaterThanOrEqual(2); // centre box + marker
   });
 });
 
@@ -131,7 +131,7 @@ describe('MindmapSvg links between nodes', () => {
     expect(of('path')[1].props).toMatchObject({
       d: `M ${x1} ${y1} C ${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,
       fill: 'none',
-      stroke: '#2D2A32',
+      stroke: '#353B43',
       strokeWidth: 2.5,
       strokeLinecap: 'round',
     });
@@ -140,13 +140,13 @@ describe('MindmapSvg links between nodes', () => {
   it('cycles the branch colours for lines and level-1 nodes, keeping them down the branch', () => {
     const source = 'r\n\ta\n\t\tx\n\tb\n\tc\n\td\n\te';
     const { laid, of, boxes } = draw(source, 14, { lineColorMode: true });
-    const colorOf = ['#6BCB77', '#FF7B7B', '#4D96FF', '#C79BFF', '#6BCB77'];
+    const colorOf = ['#6BCB77', '#FF7B7B', '#6FB1D6', '#C79BFF', '#6BCB77'];
     expect(of('path').map(p => p.props.stroke)).toEqual(
       laid.links.map(link => colorOf[link.branch])
     );
     expect(boxes.map(b => b.props.fill)).toEqual(
       laid.nodes.map(n =>
-        n.level === 0 ? '#FFD84D' : n.level === 1 ? colorOf[n.branch!] : '#FFFFFF'
+        n.level === 0 ? '#F6D509' : n.level === 1 ? colorOf[n.branch!] : '#FFFFFF'
       )
     );
   });
@@ -162,14 +162,14 @@ describe('MindmapSvg boxes', () => {
           ...geometry,
           x: node.x,
           y: node.y,
-          stroke: '#2D2A32',
+          stroke: '#353B43',
           strokeWidth: 2.5,
         });
         expect(shadows[i].props).toMatchObject({
           ...geometry,
           x: node.x + 3,
           y: node.y + 3,
-          fill: '#2D2A32',
+          fill: '#353B43',
           rx: boxes[i].props.rx,
         });
       });
@@ -183,16 +183,16 @@ describe('MindmapSvg boxes', () => {
 
   it('mutes outline and shadow, not the fill, of a wholly struck node', () => {
     const { boxes, shadows, texts } = draw('r\n\t~~a~~');
-    expect(boxes[1].props).toMatchObject({ stroke: '#B9B5AE', fill: '#6BCB77' });
-    expect(shadows[1].props.fill).toBe('#B9B5AE');
-    expect(boxes[0].props.stroke).toBe('#2D2A32');
-    expect(texts[1].props).toMatchObject({ fill: '#A9A59E', textDecoration: 'line-through' });
+    expect(boxes[1].props).toMatchObject({ stroke: '#A1B4BC', fill: '#6BCB77' });
+    expect(shadows[1].props.fill).toBe('#A1B4BC');
+    expect(boxes[0].props.stroke).toBe('#353B43');
+    expect(texts[1].props).toMatchObject({ fill: '#94A3AB', textDecoration: 'line-through' });
   });
 
   it('keeps outline and shadow in ink when only a part is struck', () => {
     const { boxes, shadows } = draw('r\n\tb ~~c~~');
-    expect(boxes[1].props.stroke).toBe('#2D2A32');
-    expect(shadows[1].props.fill).toBe('#2D2A32');
+    expect(boxes[1].props.stroke).toBe('#353B43');
+    expect(shadows[1].props.fill).toBe('#353B43');
   });
 
   it('draws box and shadow without text for an empty node', () => {
@@ -217,7 +217,7 @@ describe('MindmapSvg text', () => {
         fontFamily: "'Nunito', 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif",
         fontSize: 14,
         fontWeight: 500,
-        fill: segment.strike ? '#A9A59E' : '#2D2A32',
+        fill: segment.strike ? '#94A3AB' : '#353B43',
         xmlSpace: 'preserve',
         children: segment.text,
       });
@@ -239,7 +239,7 @@ describe('MindmapSvg text', () => {
     expect(texts.slice(1).map(t => t.props.fontWeight)).toEqual([500, 700]);
     expect(markers).toHaveLength(1);
     const marker = markers[0].props;
-    expect(marker).toMatchObject({ x: node.x + bold.x, width: bold.width, fill: '#FFD84D' });
+    expect(marker).toMatchObject({ x: node.x + bold.x, width: bold.width, fill: '#F6D509' });
     expect(marker.y).toBeCloseTo(node.y + node.height / 2 - 14 / 13, 8);
     expect(marker.height).toBeCloseTo((10 * 14) / 13, 8);
     expect(marker.rx).toBeCloseTo((4 * 14) / 13, 8);
@@ -253,7 +253,7 @@ describe('MindmapSvg combined styles', () => {
     expect(markers).toHaveLength(1);
     expect(texts[1].props).toMatchObject({
       fontWeight: 700,
-      fill: '#A9A59E',
+      fill: '#94A3AB',
       textDecoration: 'line-through',
     });
   });
@@ -269,9 +269,9 @@ describe('MindmapSvg hyperlinks', () => {
       rel: 'noopener noreferrer',
     });
     const ok = texts.find(t => t.props.children === 'ok')!;
-    expect(ok.props).toMatchObject({ fill: '#2F6FE0', textDecoration: 'underline' });
+    expect(ok.props).toMatchObject({ fill: '#1C79AD', textDecoration: 'underline' });
     const bad = texts.find(t => t.props.children === 'bad')!;
-    expect(bad.props.fill).toBe('#2D2A32');
+    expect(bad.props.fill).toBe('#353B43');
     expect(bad.props.textDecoration).toBeUndefined();
   });
 
@@ -281,7 +281,7 @@ describe('MindmapSvg hyperlinks', () => {
     const text = elements(<MindmapSvg layout={laid} title="t" lineColorMode={false} />).filter(
       e => e.type === 'text'
     )[1];
-    expect(text.props).toMatchObject({ fill: '#2F6FE0', textDecoration: 'underline line-through' });
+    expect(text.props).toMatchObject({ fill: '#1C79AD', textDecoration: 'underline line-through' });
   });
 });
 

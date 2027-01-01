@@ -2,28 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { applyTokens, BRANCH_COLORS, colors, cssVariables, FONT_FAMILY, MONO_FONT_FAMILY, shape } from './tokens';
 
 describe('tokens', () => {
-  it('matches the colours of spec section 5', () => {
+  it('matches the colours of the icon palette spec', () => {
     expect(colors).toEqual({
-      ink: '#2D2A32',
-      bg: '#FFFBEF',
+      ink: '#353B43',
+      bg: '#F4F8FA',
       surface: '#FFFFFF',
-      yellow: '#FFD84D',
-      blue: '#4D96FF',
+      yellow: '#F6D509',
+      blue: '#1C79AD',
+      sky: '#6FB1D6',
       green: '#6BCB77',
       red: '#FF7B7B',
       purple: '#C79BFF',
-      link: '#2F6FE0',
-      mutedLine: '#B9B5AE',
-      mutedText: '#A9A59E',
+      link: '#1C79AD',
+      mutedLine: '#A1B4BC',
+      mutedText: '#94A3AB',
       alertBg: '#FFE1E1',
-      hover: '#F3EEDD',
-      activeLine: '#FFF3BF',
-      guide: '#D9D2BD',
-      focus: '#BFD9FF',
-      dots: '#E9E2CF',
-      shade: 'rgba(45,42,50,.42)',
+      hover: '#E4EDF2',
+      activeLine: '#FDF5B8',
+      guide: '#C9D5DB',
+      focus: '#A9D0E6',
+      dots: '#DCE5EA',
+      shade: 'rgba(53,59,67,.42)',
     });
-    expect(BRANCH_COLORS).toEqual(['#6BCB77', '#FF7B7B', '#4D96FF', '#C79BFF']);
+    expect(BRANCH_COLORS).toEqual(['#6BCB77', '#FF7B7B', '#6FB1D6', '#C79BFF']);
     expect(FONT_FAMILY).toBe("'Nunito', 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif");
     expect(MONO_FONT_FAMILY).toBe(
       "'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace"
@@ -47,8 +48,8 @@ describe('tokens', () => {
 
   it('exposes every colour, shape and the font as kebab-cased css variables', () => {
     const vars = cssVariables();
-    expect(vars['--mm-ink']).toBe('#2D2A32');
-    expect(vars['--mm-active-line']).toBe('#FFF3BF');
+    expect(vars['--mm-ink']).toBe('#353B43');
+    expect(vars['--mm-active-line']).toBe('#FDF5B8');
     expect(vars['--mm-line-card']).toBe('2.5px');
     expect(vars['--mm-radius-card']).toBe('16px');
     expect(vars['--mm-shadow-node']).toBe('3px');
