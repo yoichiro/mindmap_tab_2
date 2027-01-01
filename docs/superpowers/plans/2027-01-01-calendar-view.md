@@ -479,7 +479,7 @@ git commit -m "Add calendar date extraction and month grid module"
   - `MSG` 新規 5 キー（`src/app/messages.ts`）: `calendarView`, `calendarPrev`, `calendarNext`, `calendarToday`, `calendarEmptyHint`
   - `DialogProps.size?: 'default' | 'wide'`（`src/ui/Dialog.tsx`）
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/appState.test.ts`, `src/app/messages.test.ts`, `src/ui/components.test.tsx`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/appState.test.ts`, `src/app/messages.test.ts`, `src/ui/components.test.tsx`）**
 
 `src/app/appState.test.ts` に追加（既存の `reduce` / `initialState` / `signedOut` / `signedIn` ヘルパーにならう）:
 - `initialState.calendarOpen` が `false`。
@@ -516,12 +516,12 @@ git commit -m "Add calendar date extraction and month grid module"
   });
 ```
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/appState.test.ts src/app/messages.test.ts src/ui/components.test.tsx`
 Expected: FAIL
 
-- [ ] **Step 3: 実装する**
+- [x] **Step 3: 実装する**
 
 1. `src/app/appState.ts`:
    - `AppState` に `calendarOpen: boolean;`、`initialState` に `calendarOpen: false,` を追加。
@@ -560,12 +560,12 @@ Expected: FAIL
      }
      ```
 
-- [ ] **Step 4: チェックポイントを実行する**
+- [x] **Step 4: チェックポイントを実行する**
 
 Run: `npm test && npm run type-check && npm run lint`
 Expected: PASS（0 errors、新規警告 0）
 
-- [ ] **Step 5: コミットする**
+- [x] **Step 5: コミットする**
 
 ```bash
 git add src/app/appState.ts src/app/appState.test.ts src/app/messages.ts src/app/messages.test.ts src/ui/Dialog.tsx src/ui/Dialog.module.css src/ui/components.test.tsx
