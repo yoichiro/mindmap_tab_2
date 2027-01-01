@@ -140,7 +140,7 @@ const SAMPLES: {
         '\tQA pass 12/15',
         '\tLaunch party 2026-12-20',
         '\t~~Old milestone 2026-12-08~~',
-        '\tDocs https://example.com/2026-12-25/notes',
+        '\t[Docs](https://example.com/2026-12-25/notes)',
       ].join('\n'),
     }),
     dialog: [{ type: 'calendarOpened' }],
