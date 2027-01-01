@@ -91,3 +91,4 @@ is gone.
 
 - The store item is updated in place, so the version must stay above 3.3.2. This version is 4.0.0.
 - `unlimitedStorage` is kept from the old manifest so that large local data keeps saving.
+- There are no host permissions. Wider ones than the old `https://www.googleapis.com/` would make Chrome disable the extension on update until the user accepts them, and the Firebase endpoints answer extension pages over CORS without any.

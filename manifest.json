@@ -5,10 +5,6 @@
   "description": "Keep your idea by drawing MindMap quickly.",
   "minimum_chrome_version": "135",
   "permissions": ["storage", "unlimitedStorage"],
-  "host_permissions": [
-    "https://*.firebaseapp.com/*",
-    "https://*.googleapis.com/*"
-  ],
   "action": {
     "default_title": "Open MindMap Tab",
     "default_icon": {
