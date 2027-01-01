@@ -11,7 +11,6 @@ import {
 import { MSG } from '../app/messages';
 import { mindmapName } from '../data/mindmap';
 import type { Settings } from '../settings/settings';
-import { Face } from '../ui/Face';
 import { useBrowserLayoutEffect } from '../ui/useBrowserLayoutEffect';
 import { centerScroll, createCenterer } from './centering';
 import { createPanner, isOnScrollbar } from './drag';
@@ -139,7 +138,6 @@ export const MindmapView = forwardRef<MindmapViewHandle, MindmapViewProps>(funct
             />
           ) : (
             <div className={styles.empty}>
-              <Face kind="happy" size={54} />
               <p className={styles.hint}>{MSG.mapHint}</p>
             </div>
           )}

@@ -4,11 +4,9 @@ import { AlertBanner } from './AlertBanner';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Dialog } from './Dialog';
-import { Face } from './Face';
 import { LoadingDots } from './LoadingDots';
 import { Menu, MenuHeading, MenuItem, MenuSeparator } from './Menu';
 import { TextField } from './TextField';
-import { colors } from './tokens';
 
 const noop = () => {};
 const html = renderToStaticMarkup;
@@ -68,30 +66,12 @@ describe('Card', () => {
 });
 
 describe('AlertBanner', () => {
-  it('announces itself, shows a sad face and the action', () => {
+  it('announces itself and shows the message and the action', () => {
     const out = html(<AlertBanner action={<b>retry</b>}>broken</AlertBanner>);
     expect(out).toContain('role="alert"');
-    expect(out).toContain('data-face="sad"');
+    expect(out).not.toContain('<svg');
     expect(out).toContain('broken');
     expect(out).toContain('<b>retry</b>');
-  });
-});
-
-describe('Face', () => {
-  it.each(['logo', 'happy', 'sad', 'status'] as const)('draws %s as decorative svg', kind => {
-    const out = html(<Face kind={kind} size={20} />);
-    expect(out).toContain('<svg');
-    expect(out).toContain('aria-hidden="true"');
-    expect(out).toContain('width="20"');
-    expect(out).toContain('height="20"');
-    expect(out).toContain(`stroke="${colors.ink}"`);
-  });
-
-  it('gives each kind its own face colour', () => {
-    expect(html(<Face kind="logo" size={30} />)).toContain(`fill="${colors.surface}"`);
-    expect(html(<Face kind="happy" size={54} />)).toContain(`fill="${colors.yellow}"`);
-    expect(html(<Face kind="sad" size={20} />)).toContain(`fill="${colors.alertBg}"`);
-    expect(html(<Face kind="status" size={16} />)).toContain(`fill="${colors.yellow}"`);
   });
 });
 

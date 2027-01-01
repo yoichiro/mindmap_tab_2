@@ -17,14 +17,7 @@ describe('MindmapView', () => {
   it('shows the hint when there is nothing to draw', () => {
     expect(html('')).toContain(HINT);
     expect(html('\tindented first line')).toContain(HINT);
-    // The mouth of the face is a path too, so the face is taken out first.
-    const withoutFace = html('').replace(/<svg[^>]*data-face[\s\S]*?<\/svg>/, '');
-    expect(withoutFace).not.toContain('<path');
-  });
-
-  it('shows the happy face with the hint', () => {
-    expect(html('')).toContain('data-face="happy"');
-    expect(html('')).toContain('width="54"');
+    expect(html('')).not.toContain('<svg');
   });
 
   it('draws the map and names it after the first line', () => {

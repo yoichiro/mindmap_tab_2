@@ -11,7 +11,6 @@ import {
 } from '../calendar/calendar';
 import type Node from '../mindmap/node';
 import { Dialog } from '../ui/Dialog';
-import { Face } from '../ui/Face';
 import styles from './CalendarDialog.module.css';
 import { MSG } from './messages';
 
@@ -39,10 +38,7 @@ function CalendarBody({ root, today, onClose, onSelectEvent }: Omit<CalendarDial
   return (
     <>
       <div className={styles.header}>
-        <div className={styles.titleRow}>
-          <Face kind="happy" size={28} />
-          <h2 className={styles.title}>{formatMonthTitle(month)}</h2>
-        </div>
+        <h2 className={styles.title}>{formatMonthTitle(month)}</h2>
         <div className={styles.nav}>
           <button
             type="button"

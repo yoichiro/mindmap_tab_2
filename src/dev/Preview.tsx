@@ -9,7 +9,6 @@ import { AlertBanner } from '../ui/AlertBanner';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
-import { Face } from '../ui/Face';
 import { LoadingDots } from '../ui/LoadingDots';
 import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../ui/Menu';
 import { TextField } from '../ui/TextField';
@@ -23,7 +22,6 @@ const NAMES = [
   'A very very long mindmap title that gets truncated with an ellipsis at the end',
 ];
 const MANY = Array.from({ length: 30 }, (_, i) => `Mindmap ${i + 1}`);
-const FACES = ['logo', 'happy', 'sad', 'status'] as const;
 
 const SAMPLE = [
   'Weekend Trip',
@@ -181,7 +179,6 @@ function Preview() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Face kind="logo" size={30} />
         <strong>Mindmap Tab</strong>
         <Menu label="History">{items(NAMES)}</Menu>
         <Menu label="30 items">{items(MANY)}</Menu>
@@ -271,12 +268,6 @@ function Preview() {
         <LoadingDots size="large" />
       </Section>
 
-      <Section title="Faces">
-        {FACES.map(kind => (
-          <Face key={kind} kind={kind} size={kind === 'status' ? 18 : 54} />
-        ))}
-      </Section>
-
       <Dialog
         open={dialog !== 'closed'}
         dismissible={dialog === 'dismissible'}
@@ -286,7 +277,6 @@ function Preview() {
         }}
         label="Sign in"
       >
-        <Face kind="happy" size={54} />
         <p>
           {dialog === 'locked'
             ? 'Cannot be dismissed with Esc or outside click'

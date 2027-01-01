@@ -45,7 +45,7 @@ These are layout checks with no DOM test environment, so they are covered by the
 - Test: `src/ui/components.test.tsx`, `src/mindmap/MindmapView.test.tsx`, `src/app/AppView.test.tsx`
 - Modify: `CLAUDE.md` (add this spec and plan to the lists)
 
-- [ ] **Step 1: Change the tests to describe the face-free output**
+- [x] **Step 1: Change the tests to describe the face-free output**
 
 `src/ui/components.test.tsx`:
 - Delete the whole `describe('Face', …)` block and the `Face` import; drop the `colors` import if nothing else uses it.
@@ -61,12 +61,12 @@ These are layout checks with no DOM test environment, so they are covered by the
 - In `'has a named close button, the lead and an idle submit button'`, replace `expect(out).toContain('data-face="happy"')` with `expect(out).not.toContain('data-face')`.
 - Add to `describe('status line')` or the nearest whole-view block: `it('draws no face anywhere', …)` asserting `expect(view(state(signedOut))).not.toContain('data-face')`.
 
-- [ ] **Step 2: Run the tests and see them fail**
+- [x] **Step 2: Run the tests and see them fail**
 
 Run: `npm test`
 Expected: the changed assertions fail because faces are still rendered.
 
-- [ ] **Step 3: Remove every use of `Face` and delete the component**
+- [x] **Step 3: Remove every use of `Face` and delete the component**
 
 - `AppView.tsx`: remove the logo element; the status bar renders `LoadingDots` only while busy and nothing otherwise.
 - `MindmapView.tsx`: the empty state holds only the hint paragraph.
@@ -76,11 +76,11 @@ Expected: the changed assertions fail because faces are still rendered.
 - `Preview.tsx`: remove the header logo, the `FACES` constant, the "Faces" section and the face in the sample dialog.
 - Delete `src/ui/Face.tsx` and `src/ui/Face.module.css`.
 
-- [ ] **Step 4: Tidy the CSS**
+- [x] **Step 4: Tidy the CSS**
 
 Remove rules left without a user (`.face` in `AuthDialog.module.css`, `.titleRow` in `CalendarDialog.module.css` if removed). Adjust margins only where Step 6 shows a problem; `.title` in `AppView.module.css` has `margin: 0 12px 0 6px`, which was tuned to sit beside the logo.
 
-- [ ] **Step 5: Run the checks**
+- [x] **Step 5: Run the checks**
 
 Run: `npm test && npm run type-check && npm run lint && npm run build`
 Expected: all pass; lint shows 0 errors and at most 23 warnings.
@@ -88,11 +88,11 @@ Expected: all pass; lint shows 0 errors and at most 23 warnings.
 Run: `grep -rn "Face\b\|data-face" src --include=*.ts --include=*.tsx --include=*.css | grep -v fontFace`
 Expected: no output.
 
-- [ ] **Step 6: Look at it in a browser**
+- [x] **Step 6: Look at it in a browser**
 
 Run `npm run ui`, open the preview page and check the five points in Review Focus plus the calendar dialog title. Fix spacing found here in the CSS modules and rerun Step 5.
 
-- [ ] **Step 7: Update `CLAUDE.md` and commit**
+- [x] **Step 7: Update `CLAUDE.md` and commit**
 
 Add the spec and the plan to the two lists under "What this is".
 

@@ -274,14 +274,17 @@ describe('status line', () => {
     const out = footer(view(initialState));
     expect(out).toContain('role="status"');
     expect(out).toContain('data-size="small"');
-    expect(out).not.toContain('data-face');
   });
 
-  it('shows a face and the message once settled', () => {
+  it('shows only the message once settled', () => {
     const out = footer(view(state(signedOut)));
-    expect(out).toContain('data-face="status"');
+    expect(out).not.toContain('data-face');
     expect(out).not.toContain('data-size');
     expect(out).toContain('Sign in to open your saved mindmaps');
+  });
+
+  it('draws no face anywhere', () => {
+    expect(view(state(signedOut))).not.toContain('data-face');
   });
 });
 
@@ -297,7 +300,7 @@ describe('login dialog', () => {
   it('has a named close button, the lead and an idle submit button', () => {
     const out = loginDialog(view(state(signedOut, open)));
     const [close, submit] = buttons(out);
-    expect(out).toContain('data-face="happy"');
+    expect(out).not.toContain('data-face');
     expect(out).toContain('>Sign in</h2>');
     expect(close).toContain('aria-label="Close"');
     expect(close).toContain('type="button"');

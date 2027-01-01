@@ -2,7 +2,6 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { AlertBanner } from '../ui/AlertBanner';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { Face } from '../ui/Face';
 import { TextField } from '../ui/TextField';
 import styles from './AuthDialog.module.css';
 import type { AuthDialogMode, LoginState } from './appState';
@@ -147,7 +146,6 @@ function AuthForm({
       )}
       {notice !== null && (
         <div role="status" className={styles.notice}>
-          <Face kind="status" size={20} />
           <span>{notice}</span>
         </div>
       )}
@@ -217,9 +215,6 @@ export function AuthDialog({
           >
             ×
           </button>
-          <div className={styles.face}>
-            <Face kind="happy" size={54} />
-          </div>
           <h2 className={styles.loginTitle}>{copy.title}</h2>
           <p className={styles.lead}>{copy.lead}</p>
           <AuthForm

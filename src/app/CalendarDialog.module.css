@@ -7,13 +7,6 @@
   margin-bottom: 12px;
 }
 
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
 .title {
   margin: 0;
   font-size: 18px;

@@ -37,7 +37,6 @@ import { AlertBanner } from '../ui/AlertBanner';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
-import { Face } from '../ui/Face';
 import { LoadingDots } from '../ui/LoadingDots';
 import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../ui/Menu';
 import { useBrowserLayoutEffect } from '../ui/useBrowserLayoutEffect';
@@ -556,7 +555,6 @@ export function AppView({
   return (
     <div className={styles.app}>
       <header className={styles.header}>
-        <Face kind="logo" size={30} />
         <h1 className={styles.title}>{MSG.appName}</h1>
         <Menu label={MSG.historyMenu}>
           {auth.kind !== 'pending' && (
@@ -697,7 +695,7 @@ export function AppView({
 
       <footer className={styles.status}>
         <span role="status" className={styles.statusText}>
-          {status.busy ? <LoadingDots size="small" /> : <Face kind="status" size={16} />}
+          {status.busy && <LoadingDots size="small" />}
           {status.text}
         </span>
         <div className={styles.statusRight}>
