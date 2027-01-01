@@ -53,6 +53,7 @@ export interface AppState {
   saving: boolean;
   startup: StartupOpen | null; // the one-shot right to auto-open; null once used up or lost
   autoOpens: number; // tells the view that a mindmap was opened automatically
+  calendarOpen: boolean;
 }
 
 export type AppAction =
@@ -79,7 +80,9 @@ export type AppAction =
   | { type: 'loginSubmitted' }
   | { type: 'loginFailed'; message: string }
   | { type: 'loginNoticeShown'; message: string }
-  | { type: 'statusNotified'; text: string };
+  | { type: 'statusNotified'; text: string }
+  | { type: 'calendarOpened' }
+  | { type: 'calendarClosed' };
 
 const closedLogin: LoginState = {
   open: false,
@@ -103,6 +106,7 @@ export const initialState: AppState = {
   saving: false,
   startup: null,
   autoOpens: 0,
+  calendarOpen: false,
 };
 
 export function createInitialState(startup: StartupOpen | null): AppState {
@@ -130,6 +134,7 @@ function resolveAuth(state: AppState, email: string | null): AppState {
       ...state,
       auth: { kind: 'signedOut' },
       deleteDialog: closedDeleteDialog,
+      calendarOpen: false,
       saving: false,
       status: settled(MSG.signedOut),
     };
@@ -155,6 +160,7 @@ function resolveAuth(state: AppState, email: string | null): AppState {
     auth: { kind: 'signedIn', email },
     login: closedLogin,
     deleteDialog: closedDeleteDialog,
+    calendarOpen: false,
     saving: false,
     status: { text: MSG.preparing, busy: true },
   };
@@ -276,7 +282,7 @@ export function reduce(state: AppState, action: AppAction): AppState {
       return { ...state, saving: false, status: settled(MSG.saveFailed) };
     case 'deleteOpened':
       if (state.openId === null || state.deleteDialog.open) return state;
-      return { ...state, deleteDialog: { open: true, busy: false, error: null } };
+      return { ...state, deleteDialog: { open: true, busy: false, error: null }, calendarOpen: false };
     case 'deleteClosed':
       if (!state.deleteDialog.open || state.deleteDialog.busy) return state;
       return { ...state, deleteDialog: closedDeleteDialog };
@@ -306,7 +312,7 @@ export function reduce(state: AppState, action: AppAction): AppState {
       };
     case 'loginOpened':
       if (state.auth.kind !== 'signedOut' || login.open) return state;
-      return { ...state, login: { ...closedLogin, open: true } };
+      return { ...state, login: { ...closedLogin, open: true }, calendarOpen: false };
     case 'loginClosed':
       if (!login.open || login.busy) return state;
       return { ...state, login: closedLogin };
@@ -333,5 +339,11 @@ export function reduce(state: AppState, action: AppAction): AppState {
       return { ...state, login: { ...login, busy: false, error: null, notice: action.message } };
     case 'statusNotified':
       return { ...state, status: settled(action.text) };
+    case 'calendarOpened':
+      if (state.calendarOpen || state.login.open || state.deleteDialog.open) return state;
+      return { ...state, calendarOpen: true };
+    case 'calendarClosed':
+      if (!state.calendarOpen) return state;
+      return { ...state, calendarOpen: false };
   }
 }

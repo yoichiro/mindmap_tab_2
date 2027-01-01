@@ -96,4 +96,9 @@ export const MSG = {
   layoutTextOnly: 'Text only',
   layoutResize: 'Resize editor and mindmap panes',
   layoutSaveFailed: 'Could not save layout',
+  calendarView: 'Calendar View',
+  calendarPrev: 'Previous month',
+  calendarNext: 'Next month',
+  calendarToday: 'Today',
+  calendarEmptyHint: 'Add dates like 2026/04/24 or 4/24 to nodes to see them here.',
 } as const;

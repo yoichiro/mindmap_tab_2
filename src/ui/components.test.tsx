@@ -186,4 +186,16 @@ describe('Dialog', () => {
     expect(dialog(true)).toContain('closedby="any"');
     expect(dialog(false)).toContain('closedby="none"');
   });
+
+  it('applies panelWide only when size is wide, with zero style attributes', () => {
+    expect(dialog(true)).not.toContain('panelWide');
+
+    const wide = html(
+      <Dialog open={false} dismissible onClose={noop} label="Calendar" size="wide">
+        body
+      </Dialog>
+    );
+    expect(wide).toMatch(/class="[^"]*panel[^"]*panelWide/);
+    expect(wide).not.toContain('style=');
+  });
 });

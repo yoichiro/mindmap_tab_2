@@ -45,6 +45,7 @@ describe('start up and session', () => {
       saving: false,
       startup: null,
       autoOpens: 0,
+      calendarOpen: false,
     });
   });
 
@@ -752,5 +753,38 @@ describe('auth dialog modes and notices', () => {
     const reopened = reduce(reduce(inReset, { type: 'loginClosed' }), { type: 'loginOpened' });
     expect(reopened.login.mode).toBe('signIn');
     expect(reopened.loginEmail).toBe('a@b.c');
+  });
+});
+
+describe('calendar dialog', () => {
+  it('opens and closes the calendar dialog', () => {
+    const opened = reduce(initialState, { type: 'calendarOpened' });
+    expect(opened.calendarOpen).toBe(true);
+    expectIgnored(opened, { type: 'calendarOpened' });
+
+    const closed = reduce(opened, { type: 'calendarClosed' });
+    expect(closed.calendarOpen).toBe(false);
+    expectIgnored(closed, { type: 'calendarClosed' });
+  });
+
+  it('ignores calendarOpened while login or delete dialog is open', () => {
+    const withLogin = run(signedOut, { type: 'loginOpened' });
+    expectIgnored(withLogin, { type: 'calendarOpened' });
+
+    const withDelete = run(signedIn, started, loaded, openA, { type: 'deleteOpened' });
+    expectIgnored(withDelete, { type: 'calendarOpened' });
+  });
+
+  it('closes the calendar when loginOpened, deleteOpened, or authResolved runs', () => {
+    const calOnPending = reduce(initialState, { type: 'calendarOpened' });
+    expect(reduce(calOnPending, signedOut).calendarOpen).toBe(false);
+    expect(reduce(calOnPending, signedIn).calendarOpen).toBe(false);
+
+    const calSignedOut = run(signedOut, { type: 'calendarOpened' });
+    expect(reduce(calSignedOut, { type: 'loginOpened' }).calendarOpen).toBe(false);
+
+    const calSignedIn = run(signedIn, started, loaded, openA, { type: 'calendarOpened' });
+    expect(reduce(calSignedIn, { type: 'deleteOpened' }).calendarOpen).toBe(false);
+    expect(reduce(calSignedIn, signedOut).calendarOpen).toBe(false);
   });
 });

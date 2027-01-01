@@ -7,10 +7,18 @@ interface DialogProps {
   dismissible: boolean;
   onClose: () => void;
   label: string;
+  size?: 'default' | 'wide';
   children: ReactNode;
 }
 
-export function Dialog({ open, dismissible, onClose, label, children }: DialogProps) {
+export function Dialog({
+  open,
+  dismissible,
+  onClose,
+  label,
+  size = 'default',
+  children,
+}: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -51,7 +59,9 @@ export function Dialog({ open, dismissible, onClose, label, children }: DialogPr
       onClose={handleClose}
       {...lightDismiss}
     >
-      <Card className={styles.panel}>{children}</Card>
+      <Card className={size === 'wide' ? `${styles.panel} ${styles.panelWide}` : styles.panel}>
+        {children}
+      </Card>
     </dialog>
   );
 }
