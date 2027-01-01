@@ -38,12 +38,13 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { LoadingDots } from '../ui/LoadingDots';
-import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../ui/Menu';
+import { Menu, MenuHeading, MenuItem, MenuSearch, MenuSeparator } from '../ui/Menu';
 import { useBrowserLayoutEffect } from '../ui/useBrowserLayoutEffect';
 import { AuthDialog } from './AuthDialog';
 import { CalendarDialog } from './CalendarDialog';
 import type { AppState, AuthDialogMode } from './appState';
 import { formatDateTime } from './formatDate';
+import { filterMindmaps } from './historySearch';
 import { MSG } from './messages';
 import styles from './AppView.module.css';
 
@@ -108,15 +109,20 @@ export interface AppViewProps {
 
 interface HistoryItemsProps {
   list: AppState['list'];
+  query: string;
   openId: string | null;
   onSelect: (id: string) => void;
 }
 
-function HistoryItems({ list, openId, onSelect }: HistoryItemsProps) {
+function HistoryItems({ list, query, openId, onSelect }: HistoryItemsProps) {
   if (list.kind === 'loaded' && list.items.length > 0) {
+    const filtered = filterMindmaps(list.items, query);
+    if (filtered.length === 0) {
+      return <MenuHeading>{MSG.historyNoMatches}</MenuHeading>;
+    }
     return (
       <>
-        {list.items.map(({ id, content, created }) => (
+        {filtered.map(({ id, content, created }) => (
           <MenuItem key={id} selected={id === openId} onSelect={() => onSelect(id)}>
             <span>{mindmapName(content)}</span>
             {/* 0 means that the creation time is unknown. */}
@@ -492,6 +498,7 @@ export function AppView({
         break;
     }
   };
+  const [historyQuery, setHistoryQuery] = useState('');
   const wasDeleteOpen = useRef(deleteDialog.open);
 
   const hasText = content.trim().length > 0;
@@ -556,7 +563,12 @@ export function AppView({
     <div className={styles.app}>
       <header className={styles.header}>
         <h1 className={styles.title}>{MSG.appName}</h1>
-        <Menu label={MSG.historyMenu}>
+        <Menu
+          label={MSG.historyMenu}
+          onOpenChange={open => {
+            if (!open) setHistoryQuery('');
+          }}
+        >
           {auth.kind !== 'pending' && (
             <>
               <MenuItem
@@ -570,7 +582,20 @@ export function AppView({
               <MenuSeparator />
             </>
           )}
-          <HistoryItems list={list} openId={openId} onSelect={selectMindmap} />
+          {list.kind === 'loaded' && list.items.length > 0 && (
+            <MenuSearch
+              value={historyQuery}
+              onChange={setHistoryQuery}
+              placeholder={MSG.historySearchPlaceholder}
+              label={MSG.historySearchLabel}
+            />
+          )}
+          <HistoryItems
+            list={list}
+            query={historyQuery}
+            openId={openId}
+            onSelect={selectMindmap}
+          />
         </Menu>
         <Menu label={MSG.editMenu}>
           <MenuItem disabled={!hasSelection} onSelect={() => wrapSelection('**')}>

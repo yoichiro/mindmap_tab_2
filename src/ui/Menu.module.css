@@ -118,3 +118,22 @@
   border: 0;
   border-top: var(--mm-line-control) dotted var(--mm-guide);
 }
+
+.searchWrap {
+  padding: 4px 6px 6px;
+}
+
+.search {
+  width: 100%;
+  padding: 6px 10px;
+  border: var(--mm-line-control) solid var(--mm-ink);
+  border-radius: var(--mm-radius-field);
+  background: var(--mm-surface);
+  color: var(--mm-ink);
+  font-size: 13px;
+}
+
+.search:focus-visible {
+  outline-color: transparent;
+  box-shadow: 0 0 0 var(--mm-ring-focus) var(--mm-focus);
+}
