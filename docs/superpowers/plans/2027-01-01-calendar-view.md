@@ -595,7 +595,7 @@ git commit -m "Add Calendar View state transitions, messages, and wide Dialog va
   - `CalendarDialogProps`（`src/app/CalendarDialog.tsx`）: `{ open: boolean; root: Node | null; today: CalendarDate; onClose: () => void; onSelectEvent: (position: number) => void }`
   - `AppViewProps` に追加: `onCalendarOpen: () => void`, `onCalendarClose: () => void`, `calendarToday?: CalendarDate`
 
-- [ ] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
+- [x] **Step 1: 失敗するテストを書く（`src/app/AppView.test.tsx`）**
 
 `view` ヘルパーに `onCalendarOpen={noop}`, `onCalendarClose={noop}` を渡し、次を追加テスト:
 - `Layout` メニュー内に `Calendar View` の `role="menuitem"` が存在すること。
@@ -607,12 +607,12 @@ git commit -m "Add Calendar View state transitions, messages, and wide Dialog va
   - イベント 0 件のときは `MSG.calendarEmptyHint` が描画され、イベントがあるときは描画されないこと。
   - いずれの状態でも SSR HTML に `style=` 属性が無いこと。
 
-- [ ] **Step 2: テストが失敗することを確認する**
+- [x] **Step 2: テストが失敗することを確認する**
 
 Run: `npx vitest run src/app/AppView.test.tsx`
 Expected: FAIL
 
-- [ ] **Step 3: 実装する**
+- [x] **Step 3: 実装する**
 
 1. `src/app/CalendarDialog.module.css`（既存 `var(--mm-…)` トークンのみ使用）:
    ```css
@@ -1034,7 +1034,7 @@ Expected: FAIL
    - `Layout of src/` に `- \`calendar/\` — date extraction and monthly calendar grid calculations` を 1 行追加。
    - Design spec / Plan 行に `docs/superpowers/specs/2027-01-01-calendar-view-design.md` と `docs/superpowers/plans/2027-01-01-calendar-view.md` を追記（それ以外は変更しない）。
 
-- [ ] **Step 4: 最終チェックポイントを実行する**
+- [x] **Step 4: 最終チェックポイントを実行する**
 
 Run:
 ```bash
@@ -1042,7 +1042,7 @@ npm test && npm run type-check && npm run lint && npm run build
 ```
 Expected: 全テスト PASS、type-check / lint / build すべてエラー 0、新規警告 0（既知の `no-console` 23 件以下）。
 
-- [ ] **Step 5: ブラウザと実機 `chrome-extension://` で確認する**
+- [x] **Step 5: ブラウザと実機 `chrome-extension://` で確認する**
 
 - `dist/`（unpacked `chrome-extension://`）と Vite プレビューページ（Playwright Chromium、`node_modules/.bin/vite` 直接起動で検証後に確実に停止）:
   - `Layout > Calendar View` とステータスバーボタン双方からの開閉、`<` / `Today` / `>` 月移動、Esc / `×` クローズ。
@@ -1051,7 +1051,7 @@ Expected: 全テスト PASS、type-check / lint / build すべてエラー 0、�
   - プレビューサンプル `Calendar dialog` / `Calendar dialog (empty)` の表示確認。
   - コンソールエラー 0（プレビューの既存 `/favicon.ico` 404 を除く）、ページエラー 0、CSP 違反 0。
 
-- [ ] **Step 6: コミットする**
+- [x] **Step 6: コミットする**
 
 ```bash
 git add src/app/CalendarDialog.tsx src/app/CalendarDialog.module.css src/app/AppView.tsx src/app/AppView.module.css src/app/AppView.test.tsx src/app/App.tsx src/dev/AppSamples.tsx CLAUDE.md
