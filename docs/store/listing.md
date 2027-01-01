@@ -16,7 +16,7 @@ before pasting.
 | Summary (from `manifest.json`) | Keep your idea by drawing MindMap quickly. |
 | Category | Workflow & Planning |
 | Language | English |
-| Media | 1 video and 3 screenshots (1280x800), all showing the old UI |
+| Media | 1 video and 3 screenshots (1280x800), all showing the old UI. Replacements: `docs/store/screenshots/` |
 | Privacy: data handled | Authentication information |
 | Privacy: certifications | Not sold to third parties; not used for unrelated purposes; not used for creditworthiness |
 
@@ -73,3 +73,21 @@ Feb 4, 2017: Released 2.0.0. Support Firebase Database.
 - The sign-in entry is `Session > Sign in…`, not a menu named "Login".
 - The calendar reads `YYYY/M/D`, `YYYY-MM-DD` and `M/D`; a bare `YYYY/MM` is not an event.
 - The screenshots and the video show the old UI.
+
+## Screenshots for this version
+
+`docs/store/screenshots/` holds three 1280x800, 24-bit PNG files taken from the preview page
+(`npm run ui`) with the "Loaded" sample stretched over the viewport:
+
+1. `1-editor-and-mindmap.png` - the editor and the diagram side by side
+2. `2-calendar-view.png` - Calendar View with three dated nodes
+3. `3-copy-and-export.png` - line colours on and the Edit menu open
+
+The preview page does not save, so the status bar text was set to "Saved", which is what the
+extension shows after an edit. The old "Top Sites" screenshot has no successor: that feature
+is gone.
+
+## Update notes
+
+- The store item is updated in place, so the version must stay above 3.3.2. This version is 4.0.0.
+- `unlimitedStorage` is kept from the old manifest so that large local data keeps saving.

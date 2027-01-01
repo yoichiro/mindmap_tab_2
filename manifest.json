@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "MindMap Tab",
-  "version": "1.0.0",
+  "version": "4.0.0",
   "description": "Keep your idea by drawing MindMap quickly.",
   "minimum_chrome_version": "135",
-  "permissions": ["storage"],
+  "permissions": ["storage", "unlimitedStorage"],
   "host_permissions": [
     "https://*.firebaseapp.com/*",
     "https://*.googleapis.com/*"
