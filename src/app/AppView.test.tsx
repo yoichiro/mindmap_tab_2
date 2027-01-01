@@ -175,6 +175,17 @@ describe('history menu', () => {
     expect(buttons(out)).toHaveLength(2);
     expect(out).not.toContain('role="presentation"');
     expect(out).not.toContain('aria-checked="true"');
+    expect(out).toContain('aria-label="Search history"');
+  });
+
+  it('hides the search input when there are no mindmaps to search', () => {
+    expect(history(view(state(signedIn, started, { ...loaded, items: [] })))).not.toContain(
+      'aria-label="Search history"'
+    );
+    expect(history(view(state(signedIn, started)))).not.toContain('aria-label="Search history"');
+    expect(history(view(state(signedIn, started, { type: 'listFailed', token: 1 })))).not.toContain(
+      'aria-label="Search history"'
+    );
   });
 
   it('lists a single mindmap', () => {

@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { Dialog } from './Dialog';
 import { LoadingDots } from './LoadingDots';
-import { Menu, MenuHeading, MenuItem, MenuSeparator } from './Menu';
+import { Menu, MenuHeading, MenuItem, MenuSearch, MenuSeparator } from './Menu';
 import { TextField } from './TextField';
 
 const noop = () => {};
@@ -146,6 +146,18 @@ describe('Menu', () => {
       </Menu>
     );
     expect(disabledOut).toContain('disabled=""');
+  });
+
+  it('renders a search input inside the menu', () => {
+    const searchOut = html(
+      <Menu label="History">
+        <MenuSearch value="trip" onChange={noop} placeholder="Search…" label="Search history" />
+      </Menu>
+    );
+    expect(searchOut).toContain('type="search"');
+    expect(searchOut).toContain('value="trip"');
+    expect(searchOut).toContain('placeholder="Search…"');
+    expect(searchOut).toContain('aria-label="Search history"');
   });
 });
 

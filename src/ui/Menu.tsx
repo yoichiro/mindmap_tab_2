@@ -19,14 +19,17 @@ const itemsOf = (menu: HTMLElement) =>
 interface MenuProps {
   label: string;
   align?: 'start' | 'end';
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }
 
-export function Menu({ label, align = 'start', children }: MenuProps) {
+export function Menu({ label, align = 'start', onOpenChange, children }: MenuProps) {
   const menuId = useId();
   const triggerId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
   const [open, setOpen] = useState(false);
 
   // React 18 has no onToggle for popovers.
@@ -36,6 +39,7 @@ export function Menu({ label, align = 'start', children }: MenuProps) {
     const handleToggle = (event: Event) => {
       const opened = (event as Event & { newState: string }).newState === 'open';
       setOpen(opened);
+      onOpenChangeRef.current?.(opened);
       // A menu without items takes the focus itself so that Escape still works.
       if (opened) (itemsOf(element)[0] ?? element).focus();
     };
@@ -68,6 +72,17 @@ export function Menu({ label, align = 'start', children }: MenuProps) {
       return;
     }
     const items = itemsOf(event.currentTarget);
+    if (event.target instanceof HTMLInputElement) {
+      if (event.key === 'ArrowDown' && items.length > 0) {
+        event.preventDefault();
+        const input = event.target;
+        const following = items.find(
+          item => Boolean(input.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING)
+        );
+        (following ?? items[0]).focus();
+      }
+      return;
+    }
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
     const next = nextMenuIndex(current, event.key, items.length);
     if (next === null) return;
@@ -156,4 +171,26 @@ export function MenuHeading({ children }: { children: ReactNode }) {
 
 export function MenuSeparator() {
   return <hr className={styles.separator} />;
+}
+
+interface MenuSearchProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  label: string;
+}
+
+export function MenuSearch({ value, onChange, placeholder, label }: MenuSearchProps) {
+  return (
+    <div className={styles.searchWrap}>
+      <input
+        type="search"
+        className={styles.search}
+        value={value}
+        placeholder={placeholder}
+        aria-label={label}
+        onChange={event => onChange(event.target.value)}
+      />
+    </div>
+  );
 }
