@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Mindmap Tab",
+  "name": "MindMap Tab",
   "version": "1.0.0",
-  "description": "A Chrome extension for creating and managing mindmaps in your tabs",
+  "description": "Keep your idea by drawing MindMap quickly.",
   "minimum_chrome_version": "135",
   "permissions": ["storage"],
   "host_permissions": [
@@ -10,7 +10,7 @@
     "https://*.googleapis.com/*"
   ],
   "action": {
-    "default_title": "Open Mindmap Tab",
+    "default_title": "Open MindMap Tab",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

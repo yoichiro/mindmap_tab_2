@@ -13,7 +13,8 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css,html}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,css,html}\"",
     "test": "vitest run",
-    "ui": "vite --open /preview/index.html"
+    "ui": "vite --open /preview/index.html",
+    "package": "npm run build && node scripts/package.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.268",

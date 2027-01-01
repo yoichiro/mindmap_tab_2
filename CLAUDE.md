@@ -11,6 +11,7 @@ The original Manifest V2 extension lives in `../mindmap_tab`. It is a read-only 
 - Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`, `docs/superpowers/specs/2026-12-31-crud-local-storage-and-node-jump-design.md`, `docs/superpowers/specs/2026-12-31-edit-menu-copy-and-export-design.md`, `docs/superpowers/specs/2026-12-31-settings-menu-design.md`, `docs/superpowers/specs/2026-12-31-layout-menu-design.md`, `docs/superpowers/specs/2027-01-01-auth-signup-and-reset-design.md`, `docs/superpowers/specs/2027-01-01-calendar-view-design.md`, `docs/superpowers/specs/2027-01-01-remove-face-marks-design.md`, `docs/superpowers/specs/2027-01-01-icon-palette-design.md`
 - Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`, `docs/superpowers/plans/2026-12-31-crud-local-storage-and-node-jump.md`, `docs/superpowers/plans/2026-12-31-edit-menu-copy-and-export.md`, `docs/superpowers/plans/2026-12-31-settings-menu.md`, `docs/superpowers/plans/2026-12-31-layout-menu.md`, `docs/superpowers/plans/2027-01-01-auth-signup-and-reset.md`, `docs/superpowers/plans/2027-01-01-calendar-view.md`, `docs/superpowers/plans/2027-01-01-remove-face-marks.md`, `docs/superpowers/plans/2027-01-01-icon-palette.md`
 - How to add a feature: see section 10.3 of the spec.
+- Chrome Web Store listing text: `docs/store/listing.md`
 
 ## Commands
 
@@ -18,6 +19,7 @@ The original Manifest V2 extension lives in `../mindmap_tab`. It is a read-only 
 npm test             # vitest run
 npm run ui           # preview page with UI samples (preview/index.html, not shipped)
 npm run build        # vite build -> dist/ (load dist/ as an unpacked extension)
+npm run package      # build, then zip dist/ -> package/mindmap-tab-<version>.zip (store upload)
 npm run dev          # vite build --watch
 npm run type-check   # tsc --noEmit
 npm run lint         # eslint src --ext .ts,.tsx
