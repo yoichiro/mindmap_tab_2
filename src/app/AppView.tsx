@@ -8,6 +8,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
+import { todayDate, type CalendarDate } from '../calendar/calendar';
 import { mindmapName } from '../data/mindmap';
 import { Editor, type EditorHandle } from '../editor/Editor';
 import { wrapLines } from '../editor/textOps';
@@ -41,6 +42,7 @@ import { LoadingDots } from '../ui/LoadingDots';
 import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../ui/Menu';
 import { useBrowserLayoutEffect } from '../ui/useBrowserLayoutEffect';
 import { AuthDialog } from './AuthDialog';
+import { CalendarDialog } from './CalendarDialog';
 import type { AppState, AuthDialogMode } from './appState';
 import { formatDateTime } from './formatDate';
 import { MSG } from './messages';
@@ -99,6 +101,9 @@ export interface AppViewProps {
   onDeleteRequest: () => void;
   onDeleteClose: () => void;
   onDeleteConfirm: () => void;
+  onCalendarOpen: () => void;
+  onCalendarClose: () => void;
+  calendarToday?: CalendarDate;
   onNotify: (text: string) => void;
 }
 
@@ -299,6 +304,17 @@ function LayoutIcon({ preset }: { preset: LayoutPreset }) {
   );
 }
 
+function CalendarIcon() {
+  return (
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true">
+      <rect x="1" y="2" width="14" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+      <line x1="1" y1="5" x2="15" y2="5" stroke="currentColor" strokeWidth="1.3" />
+      <line x1="5" y1="1" x2="5" y2="3" stroke="currentColor" strokeWidth="1.5" />
+      <line x1="11" y1="1" x2="11" y2="3" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 function LayoutButtons({
   active,
   onSelect,
@@ -350,9 +366,13 @@ export function AppView({
   onDeleteRequest,
   onDeleteClose,
   onDeleteConfirm,
+  onCalendarOpen,
+  onCalendarClose,
+  calendarToday,
   onNotify,
 }: AppViewProps) {
-  const { auth, list, openId, content, status, login, loginEmail, deleteDialog } = state;
+  const { auth, list, openId, content, status, login, loginEmail, deleteDialog, calendarOpen } =
+    state;
   const { autoOpens } = state;
   const editor = useRef<EditorHandle>(null);
   const mindmapRef = useRef<MindmapViewHandle>(null);
@@ -378,6 +398,16 @@ export function AppView({
       setDragRatio(null);
     }
   }, [isSplit]);
+
+  const [jumpRequest, setJumpRequest] = useState<{ position: number; seq: number } | null>(null);
+  useEffect(() => {
+    if (jumpRequest) editor.current?.jumpTo(jumpRequest.position);
+  }, [jumpRequest]);
+  const handleSelectCalendarEvent = (position: number) => {
+    onCalendarClose();
+    if (layout.kind === 'mindmapOnly') onLayoutChange(presetLayout('focusMindmap'));
+    setJumpRequest(current => ({ position, seq: (current?.seq ?? 0) + 1 }));
+  };
 
   const mindmapElement = useMemo(
     () => (
@@ -584,6 +614,8 @@ export function AppView({
         </Menu>
         <Menu label={MSG.layoutMenu}>
           <LayoutItems active={active} onSelect={preset => onLayoutChange(presetLayout(preset))} />
+          <MenuSeparator />
+          <MenuItem onSelect={onCalendarOpen}>{MSG.calendarView}</MenuItem>
         </Menu>
         <Menu label={MSG.settingsMenu}>
           <SettingsItems settings={settings} onSettingChange={onSettingChange} />
@@ -668,7 +700,21 @@ export function AppView({
           {status.busy ? <LoadingDots size="small" /> : <Face kind="status" size={16} />}
           {status.text}
         </span>
-        <LayoutButtons active={active} onSelect={preset => onLayoutChange(presetLayout(preset))} />
+        <div className={styles.statusRight}>
+          <button
+            type="button"
+            className={styles.layoutButton}
+            aria-label={MSG.calendarView}
+            title={MSG.calendarView}
+            onClick={onCalendarOpen}
+          >
+            <CalendarIcon />
+          </button>
+          <LayoutButtons
+            active={active}
+            onSelect={preset => onLayoutChange(presetLayout(preset))}
+          />
+        </div>
       </footer>
 
       <AuthDialog
@@ -707,6 +753,13 @@ export function AppView({
           </>
         )}
       </Dialog>
+      <CalendarDialog
+        open={calendarOpen}
+        root={parsedRoot}
+        today={calendarToday ?? todayDate()}
+        onClose={onCalendarClose}
+        onSelectEvent={handleSelectCalendarEvent}
+      />
     </div>
   );
 }

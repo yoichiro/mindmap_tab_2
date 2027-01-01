@@ -4,6 +4,7 @@ import { submitLogin, submitPasswordReset, submitSignUp } from '../app/actions';
 import { AppAction, AppState, initialState, reduce } from '../app/appState';
 import { AppView } from '../app/AppView';
 import { loginErrorMessage, signUpErrorMessage } from '../app/authErrors';
+import type { CalendarDate } from '../calendar/calendar';
 import { mindmapName, type Mindmap } from '../data/mindmap';
 import { MSG } from '../app/messages';
 import { DEFAULT_LAYOUT, type Layout } from '../layout/layout';
@@ -52,7 +53,12 @@ const started: AppAction = { type: 'listLoadStarted' };
 const loaded: AppAction = { type: 'listLoaded', token: 1, items: ITEMS };
 
 // The dialog is modal and covers the page, so its samples open it on demand.
-const SAMPLES: { name: string; state: AppState; dialog?: AppAction[] }[] = [
+const SAMPLES: {
+  name: string;
+  state: AppState;
+  dialog?: AppAction[];
+  calendarToday?: CalendarDate;
+}[] = [
   { name: 'Checking', state: initialState },
   { name: 'Signed out (empty)', state: build(signedOut) },
   {
@@ -123,6 +129,29 @@ const SAMPLES: { name: string; state: AppState; dialog?: AppAction[] }[] = [
     state: build(signedIn, started, loaded, { type: 'mindmapOpened', id: 'camp' }),
     dialog: [{ type: 'deleteOpened' }, { type: 'deleteSubmitted' }],
   },
+  {
+    name: 'Calendar dialog',
+    state: build(signedIn, {
+      type: 'contentChanged',
+      content: [
+        'Release 2026-12-01',
+        '\tSpec review 12/05',
+        '\tDesign freeze 2026-12-10',
+        '\tQA pass 12/15',
+        '\tLaunch party 2026-12-20',
+        '\t~~Old milestone 2026-12-08~~',
+        '\tDocs https://example.com/2026-12-25/notes',
+      ].join('\n'),
+    }),
+    dialog: [{ type: 'calendarOpened' }],
+    calendarToday: { year: 2026, month: 12, day: 20 },
+  },
+  {
+    name: 'Calendar dialog (empty)',
+    state: build(signedIn, { type: 'contentChanged', content: '' }),
+    dialog: [{ type: 'calendarOpened' }],
+    calendarToday: { year: 2026, month: 12, day: 20 },
+  },
 ];
 
 const later = (run: () => void) => window.setTimeout(run, 1500);
@@ -149,7 +178,7 @@ const fakeSendReset = (email: string) =>
     })
   );
 
-function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
+function Sample({ name, state: start, dialog, calendarToday }: (typeof SAMPLES)[number]) {
   const [state, dispatch] = useReducer(reduce, start);
   const [retries, setRetries] = useState(0);
   // Kept in memory only, so the preview never touches localStorage.
@@ -225,6 +254,9 @@ function Sample({ name, state: start, dialog }: (typeof SAMPLES)[number]) {
           onNotify={text => dispatch({ type: 'statusNotified', text })}
           onDeleteRequest={() => dispatch({ type: 'deleteOpened' })}
           onDeleteClose={() => dispatch({ type: 'deleteClosed' })}
+          onCalendarOpen={() => dispatch({ type: 'calendarOpened' })}
+          onCalendarClose={() => dispatch({ type: 'calendarClosed' })}
+          calendarToday={calendarToday}
           onDeleteConfirm={() => {
             if (!state.openId) return;
             const id = state.openId;

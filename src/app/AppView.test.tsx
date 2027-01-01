@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import type { CalendarDate } from '../calendar/calendar';
 import type { Mindmap } from '../data/mindmap';
 import type { MindmapViewHandle, MindmapViewProps } from '../mindmap/MindmapView';
 import { DEFAULT_LAYOUT, type Layout } from '../layout/layout';
@@ -27,7 +28,8 @@ const noop = () => {};
 const view = (
   appState: AppState,
   settings: Settings = DEFAULT_SETTINGS,
-  layout: Layout = DEFAULT_LAYOUT
+  layout: Layout = DEFAULT_LAYOUT,
+  calendarToday?: CalendarDate
 ) =>
   renderToStaticMarkup(
     <AppView
@@ -52,6 +54,9 @@ const view = (
       onDeleteRequest={noop}
       onDeleteClose={noop}
       onDeleteConfirm={noop}
+      onCalendarOpen={noop}
+      onCalendarClose={noop}
+      calendarToday={calendarToday}
       onNotify={noop}
     />
   );
@@ -550,7 +555,7 @@ describe('layout menu and status bar controls', () => {
 
   it('orders the four enabled radio items in the Layout menu', () => {
     const out = layoutMenu(view(state(signedOut)));
-    const items = buttons(out);
+    const items = buttons(out).filter(item => item.includes('role="menuitemradio"'));
     expect(items).toHaveLength(4);
     for (const item of items) {
       expect(item).toContain('role="menuitemradio"');
@@ -789,5 +794,82 @@ describe('AuthDialog modes', () => {
         )
       )
     ).toBe(0);
+  });
+});
+
+describe('calendar view', () => {
+  const calendarToday: CalendarDate = { year: 2026, month: 12, day: 20 };
+
+  it('includes Calendar View in the Layout menu and as an independent status-bar button', () => {
+    const out = view(initialState);
+    expect(layoutMenu(out)).toContain(`role="menuitem"`);
+    expect(layoutMenu(out)).toContain(MSG.calendarView);
+
+    const bar = footer(out);
+    const beforeGroup = bar.split('role="group" aria-label="Layout"')[0];
+    expect(beforeGroup).toContain(`aria-label="${MSG.calendarView}"`);
+  });
+
+  it('renders the wide calendar dialog with month title, weekdays, and navigation controls', () => {
+    const out = view(
+      state({ type: 'calendarOpened' }),
+      DEFAULT_SETTINGS,
+      DEFAULT_LAYOUT,
+      calendarToday
+    );
+    const calDialog =
+      out.match(/<dialog[^>]*aria-label="Calendar View"[\s\S]*?<\/dialog>/)?.[0] ?? '';
+    expect(calDialog).toBeTruthy();
+    expect(calDialog).toContain('panelWide');
+    expect(calDialog).toContain('December 2026');
+    for (const day of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) {
+      expect(calDialog).toContain(day);
+    }
+    expect(calDialog).toContain(`aria-label="${MSG.calendarPrev}"`);
+    expect(calDialog).toContain(`aria-label="${MSG.calendarNext}"`);
+    expect(calDialog).toContain(`aria-label="${MSG.close}"`);
+    expect(calDialog).toMatch(/<button[^>]*data-autofocus=""[^>]*>Today<\/button>/);
+    expect(out).not.toContain('style=');
+  });
+
+  it('renders multi-branch accent classes, strike-through chips, title attributes, and no empty hint when events exist', () => {
+    const content = [
+      'Project 2026-12-01',
+      '\tBranch 0 2026-12-02',
+      '\tBranch 1 2026-12-03',
+      '\tBranch 2 2026-12-04',
+      '\tBranch 3 2026-12-05',
+      '\t~~Done task 2026-12-06~~',
+    ].join('\n');
+    const out = view(
+      state({ type: 'contentChanged', content }, { type: 'calendarOpened' }),
+      DEFAULT_SETTINGS,
+      DEFAULT_LAYOUT,
+      calendarToday
+    );
+    const calDialog =
+      out.match(/<dialog[^>]*aria-label="Calendar View"[\s\S]*?<\/dialog>/)?.[0] ?? '';
+    expect(calDialog).toContain('accentRoot');
+    expect(calDialog).toContain('accentBranch0');
+    expect(calDialog).toContain('accentBranch1');
+    expect(calDialog).toContain('accentBranch2');
+    expect(calDialog).toContain('accentBranch3');
+    expect(calDialog).toContain('eventStrike');
+    expect(calDialog).toContain('title="Project 2026-12-01"');
+    expect(calDialog).not.toContain(MSG.calendarEmptyHint);
+    expect(out).not.toContain('style=');
+  });
+
+  it('renders the empty hint only when there are 0 events', () => {
+    const out = view(
+      state({ type: 'contentChanged', content: 'No dates here' }, { type: 'calendarOpened' }),
+      DEFAULT_SETTINGS,
+      DEFAULT_LAYOUT,
+      calendarToday
+    );
+    const calDialog =
+      out.match(/<dialog[^>]*aria-label="Calendar View"[\s\S]*?<\/dialog>/)?.[0] ?? '';
+    expect(calDialog).toContain(MSG.calendarEmptyHint);
+    expect(out).not.toContain('style=');
   });
 });

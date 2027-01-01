@@ -130,12 +130,19 @@
   text-overflow: ellipsis;
 }
 
+.statusRight {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .layoutButtons {
   display: flex;
   flex: none;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
 }
 
 .layoutButton {

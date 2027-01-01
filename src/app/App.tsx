@@ -173,6 +173,8 @@ function MainContent() {
       onNotify={text => dispatch({ type: 'statusNotified', text })}
       onDeleteRequest={() => dispatch({ type: 'deleteOpened' })}
       onDeleteClose={() => dispatch({ type: 'deleteClosed' })}
+      onCalendarOpen={() => dispatch({ type: 'calendarOpened' })}
+      onCalendarClose={() => dispatch({ type: 'calendarClosed' })}
       onDeleteConfirm={() => {
         if (!store || !state.openId || state.deleteDialog.busy) return;
         const id = state.openId;

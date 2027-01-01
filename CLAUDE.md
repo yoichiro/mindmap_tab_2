@@ -8,8 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The original Manifest V2 extension lives in `../mindmap_tab`. It is a read-only reference, not a specification to reproduce.
 
-- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`, `docs/superpowers/specs/2026-12-31-crud-local-storage-and-node-jump-design.md`, `docs/superpowers/specs/2026-12-31-edit-menu-copy-and-export-design.md`, `docs/superpowers/specs/2026-12-31-settings-menu-design.md`, `docs/superpowers/specs/2026-12-31-layout-menu-design.md`, `docs/superpowers/specs/2027-01-01-auth-signup-and-reset-design.md`
-- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`, `docs/superpowers/plans/2026-12-31-crud-local-storage-and-node-jump.md`, `docs/superpowers/plans/2026-12-31-edit-menu-copy-and-export.md`, `docs/superpowers/plans/2026-12-31-settings-menu.md`, `docs/superpowers/plans/2026-12-31-layout-menu.md`, `docs/superpowers/plans/2027-01-01-auth-signup-and-reset.md`
+- Design spec: `docs/superpowers/specs/2026-12-31-sticker-ui-design.md`, `docs/superpowers/specs/2026-12-31-english-ui-and-fonts-design.md`, `docs/superpowers/specs/2026-12-31-crud-local-storage-and-node-jump-design.md`, `docs/superpowers/specs/2026-12-31-edit-menu-copy-and-export-design.md`, `docs/superpowers/specs/2026-12-31-settings-menu-design.md`, `docs/superpowers/specs/2026-12-31-layout-menu-design.md`, `docs/superpowers/specs/2027-01-01-auth-signup-and-reset-design.md`, `docs/superpowers/specs/2027-01-01-calendar-view-design.md`
+- Plan: `docs/superpowers/plans/2026-12-31-sticker-ui-foundation.md`, `docs/superpowers/plans/2026-12-31-english-ui-and-fonts.md`, `docs/superpowers/plans/2026-12-31-crud-local-storage-and-node-jump.md`, `docs/superpowers/plans/2026-12-31-edit-menu-copy-and-export.md`, `docs/superpowers/plans/2026-12-31-settings-menu.md`, `docs/superpowers/plans/2026-12-31-layout-menu.md`, `docs/superpowers/plans/2027-01-01-auth-signup-and-reset.md`, `docs/superpowers/plans/2027-01-01-calendar-view.md`
 - How to add a feature: see section 10.3 of the spec.
 
 ## Commands
@@ -33,6 +33,7 @@ npm run format       # prettier --write on src
 - `settings/` — reads and writes user settings in `localStorage`
 - `layout/` — pane layout state, split ratio math, and `localStorage` persistence
 - `app/` — the screen (`AppView`), its state and the wiring (`App`)
+- `calendar/` — date extraction and monthly calendar grid calculations
 - `contexts/`, `firebase/` — authentication and Firebase setup
 - `background/` — service worker: opens the app tab
 - `dev/` — samples for the preview page
